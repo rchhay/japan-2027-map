@@ -7,6 +7,7 @@
     "zip": "npm run build && cd dist && rm -f fn.zip && zip -q fn.zip index.mjs"
   },
   "dependencies": {
+    "@geolonia/normalize-japanese-addresses": "^3.2.0",
     "@neon/functions": "latest",
     "hono": "^4",
     "pg": "^8"

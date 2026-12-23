@@ -92,11 +92,12 @@ li b{font-size:17px;line-height:1.25;display:flex;gap:8px;align-items:center}li 
 </style>
 <main><p class="note" style="margin-top:14px">Pins sit on the town block or neighborhood from the post or the place’s public address, so they’re close but not door-exact. “Good for toddlers” comes from the post, the chat or the venue’s visitor rules (checked Dec 22, 2026). “Probably fine” is Claude’s guess.</p>
 <div id="list"></div><p id="none" class="note" hidden style="margin-top:20px">Nothing matches. Clear a filter to see more.</p>
-<section id="addsec"><h2>Add a place</h2><p class="note" style="margin-top:6px">It joins the list as “Not on the map”. Write the note in your own words: no quotes from the chat and no children’s names.</p>
+<section id="addsec"><h2>Add a place</h2><p class="note" style="margin-top:6px">With a Japanese address it gets a pin on the map; without one it joins the list as “Not on the map”. Write the note in your own words: no quotes from the chat and no children’s names.</p>
 <p id="addout" class="note" style="margin-top:10px">Sign in to add places. <button class="go2" type="button" data-signin style="margin-left:6px">Sign in</button></p>
 <form id="addf" hidden><label class="fld">Name<input name="name" maxlength="120" required></label>
 <label class="fld">Type<select name="category" required><option value="">Choose…</option><option value="cafe">Cafés and pastries</option><option value="rest">Restaurants</option><option value="act">Activities</option><option value="shop">Shopping</option><option value="stay">Places to stay</option></select></label>
 <label class="fld">City or area<input name="city" maxlength="80" placeholder="Osaka, Shibuya…"></label>
+<label class="fld">Address in Japanese (optional)<input name="address" maxlength="200" placeholder="東京都中央区銀座2-14-5" lang="ja"><span class="meta" style="font-weight:400">Copy it from the place’s website. Street number or neighborhood (丁目) is enough; English addresses can’t be placed.</span></label>
 <label class="fld">Link<input name="link" type="url" maxlength="500" placeholder="https://"></label>
 <label class="fld">Note<textarea name="note" maxlength="500" placeholder="Why it’s worth a visit"></textarea></label>
 <p class="err" id="adderr" role="alert" hidden></p><div class="btns"><button class="go" type="submit">Add to the list</button></div></form></section>
@@ -118,7 +119,7 @@ const st={c:[],w:[],k:false,q:'',sel:-1,sort:'type'};
 const mp=$('map'),base=$('base'),ov=$('ov');let W=1,H=1,v={x:430,y:390,s:1},smin=.5,smax=1200;
 $('cats').insertAdjacentHTML('beforeend',Object.entries(C).map(([k,[n,c]])=>`<button class="chip" data-c="${k}" aria-pressed="false"><i style="background:${c}"></i>${n}</button>`).join(''));
 $('who').insertAdjacentHTML('beforeend',WHO.map(w=>`<button class="chip" data-w="${e(w)}" aria-pressed="false">${e(w)} <span style="opacity:.6">${cnt[w]}</span></button>`).join(''));
-const ok=p=>{const s=st.q.toLowerCase();return(!st.c.length||st.c.includes(p.c))&&(!st.w.length||p.by.some(w=>st.w.includes(w)))&&(!st.k||p.k=='tod'||p.k=='likely')&&(!s||(p.n+' '+p.a+' '+p.t+' '+p.by.join(' ')+' '+(p.add||'')).toLowerCase().includes(s))};
+const ok=p=>{const s=st.q.toLowerCase();return(!st.c.length||st.c.includes(p.c))&&(!st.w.length||p.by.some(w=>st.w.includes(w)))&&(!st.k||p.k=='tod'||p.k=='likely')&&(!s||(p.n+' '+p.a+' '+p.t+' '+p.by.join(' ')+' '+(p.add||'')+' '+(p.addr||'')).toLowerCase().includes(s))};
 let V=P;
 const posts=ps=>ps.map(j=>`<a href="${e(D.post[j].u)}" target="_blank" rel="noopener">${e(D.post[j].w)}’s post</a>`).join('');
 const gm=p=>`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.q)}" target="_blank" rel="noopener">Google Maps</a>`;
@@ -213,7 +214,7 @@ function toast(t){const o=$('toast');o.textContent=t;o.hidden=false;clearTimeout
 async function call(path,body){const r=await fetch(API+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Voter':AU.name,'X-Passcode':AU.pass},body:body?JSON.stringify(body):undefined});
  const j=await r.json().catch(()=>({}));if(!r.ok){const er=new Error(j.error||'Something went wrong. Try again.');er.status=r.status;throw er}return j}
 function apply(s){SV.stars=s.stars||{};SV.mine=new Set(s.mine||[]);SV.me=s.me||'';
- P=BASE.concat((s.places||[]).map((q,j)=>({i:BASE.length+j,key:q.key,n:q.n,c:q.c,a:q.a,t:q.t,link:q.link,add:q.by,k:'',p:[],by:[]})));upd()}
+ P=BASE.concat((s.places||[]).map((q,j)=>({i:BASE.length+j,key:q.key,n:q.n,c:q.c,a:q.a,t:q.t,link:q.link,add:q.by,addr:q.addr,k:'',p:[],by:[],...(q.x!=null?{x:q.x,y:q.y,pr:q.pr}:{})})));upd()}
 function acct(){$('acct').innerHTML=AU?`Signed in as ${e(AU.name)} <button id="out">Sign out</button>`:`<button data-signin>Sign in to vote</button>`;
  $('addf').hidden=!AU;$('addout').hidden=!!AU}
 function signOut(){AU=null;localStorage.removeItem('j27auth');SV.mine=new Set();P=BASE;if(st.sel>=BASE.length)st.sel=-1;acct();upd();pub()}
@@ -233,7 +234,7 @@ async function star(p){if(!AU){openLogin();return}if(!p)return;const on=!SV.mine
  try{const s=await call('/api/star',{place:p.key,on});if(--busy==0)apply(s)}
  catch(er){busy--;SV.stars=was.s;SV.mine=was.m;upd();if(er.status==401){signOut();openLogin('Sign in again to star places.')}else toast(er.message)}}
 $('addf').addEventListener('submit',async x=>{x.preventDefault();const f=x.target,b=Object.fromEntries(new FormData(f));$('adderr').hidden=true;f.querySelector('.go').disabled=true;
- try{apply(await call('/api/places',b));f.reset();toast(`Added ${b.name}. It’s in the list under ${C[b.category][0]}.`)}
+ try{const s=await call('/api/places',b);apply(s);f.reset();toast(`Added ${b.name} under ${C[b.category][0]}. `+(s.located?'It has a pin on the map.':s.triedAddress?'The address couldn’t be found, so it’s not on the map.':'It’s not on the map.'))}
  catch(er){$('adderr').textContent=er.message;$('adderr').hidden=false;if(er.status==401){signOut();openLogin('Sign in again to add places.')}}finally{f.querySelector('.go').disabled=false}});
 addEventListener('focus',()=>{if(Date.now()-(refresh.t||0)>30000){refresh.t=Date.now();refresh()}});
 function start(d){if(d&&d.st){Object.assign(st,d.st);$('q').value=st.q||''}upd();if(d&&d.v)setTimeout(()=>{v=d.v;req()},0)}

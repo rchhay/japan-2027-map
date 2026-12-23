@@ -7,6 +7,7 @@ import { cors } from "hono/cors";
 import { Pool } from "pg";
 import { attachDatabasePool } from "@neon/functions";
 import { createHash, timingSafeEqual } from "node:crypto";
+import { locate } from "./geo";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
 attachDatabasePool(pool);
@@ -91,7 +92,7 @@ async function state(voter: string) {
   const [stars, places] = await Promise.all([
     starsByPlace(),
     pool.query(
-      "SELECT id, name, category, city, link, note, added_by FROM added_places ORDER BY created_at",
+      "SELECT id, name, category, city, link, note, added_by, address, x, y, pin_precision FROM added_places ORDER BY created_at",
     ),
   ]);
   return {
@@ -106,6 +107,8 @@ async function state(voter: string) {
       link: p.link,
       t: p.note,
       by: NAMES.includes(p.added_by) ? initialsFor(p.added_by) : "",
+      addr: p.address,
+      ...(p.x != null && p.y != null ? { x: p.x, y: p.y, pr: p.pin_precision } : {}),
     })),
   };
 }
@@ -141,6 +144,7 @@ app.post("/api/places", async (c) => {
   const city = text(b.city, 80);
   const link = text(b.link, 500);
   const note = text(b.note, 500);
+  const address = text(b.address, 200);
   if (!name) return c.json({ error: "Give the place a name." }, 400);
   if (!CATEGORIES.includes(category)) return c.json({ error: "Pick a type." }, 400);
   if (link) {
@@ -155,11 +159,13 @@ app.post("/api/places", async (c) => {
     [name, city],
   );
   if (dup.rowCount) return c.json({ error: "That place is already on the list." }, 409);
+  const pin = await locate(address);
   await pool.query(
-    "INSERT INTO added_places (name, category, city, link, note, added_by) VALUES ($1, $2, $3, $4, $5, $6)",
-    [name, category, city, link, note, c.get("voter")],
+    `INSERT INTO added_places (name, category, city, link, note, added_by, address, x, y, pin_precision)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+    [name, category, city, link, note, c.get("voter"), address, pin?.x ?? null, pin?.y ?? null, pin?.precision ?? ""],
   );
-  return c.json(await state(c.get("voter")), 201);
+  return c.json({ ...(await state(c.get("voter"))), located: !!pin, triedAddress: !!address }, 201);
 });
 
 export default app;

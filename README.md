@@ -6,7 +6,7 @@ Map outline: Global Map Japan © Geospatial Information Authority of Japan, via 
 
 ## Voting
 
-Signed-in members of the group can star places (their initials show under the star), sort by "Most starred", and add places that aren't on the map yet. Added places never get a pin: pins come only from the address data above.
+Signed-in members of the group can star places (their initials show under the star), sort by "Most starred", and add places that aren't on the map yet. An added place gets a pin when its Japanese address is found in the Geolonia address data (looked up by the function, `api/src/geo.ts`); otherwise it is "Not on the map". Pins never come from Google.
 
 - Backend: `api/`, a Hono app deployed as the Neon Function `votes` in the Neon project `japan-2027` (branch `main`), with two tables, `stars` (place name + voter) and `added_places`. Stars on map places are keyed by the place's name, so renaming a place in `index.html` drops its stars.
 - Sign-in: every API call checks the voter's name against `ALLOWED_NAMES` and the shared 4-digit `TRIP_PASSCODE`. Both are function secrets kept in `api/.env` (gitignored) and never appear in the page or this repo. Stars (initials only) are public through `GET /stars`, so visitors who aren't signed in see them too; added places and starring need sign-in. The browser remembers the name and passcode in localStorage. The API returns initials only, and allows requests from rchhay.github.io and localhost.
