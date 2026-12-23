@@ -1,6 +1,7 @@
 // Turns a Japanese address into a pin on the map, using Geolonia's open address
 // data (the same source as the map's other pins; never Google).
 import { normalize } from "@geolonia/normalize-japanese-addresses";
+import { fromPostcode, nominatim, postcode, splitEnglish } from "./english";
 
 // The base map's projection: Albers equal-area (parallels about 35.3° and 42°,
 // central meridian 137.84°), scaled and shifted to the map's coordinates.
@@ -27,16 +28,31 @@ export function project(lat: number, lng: number) {
 
 export type Pin = { x: number; y: number; precision: "addr" | "area" };
 
-// A pin for the address, or null when it can't be placed at least to the
-// town or neighborhood. Block-level matches count as exact ("addr").
+const inJapan = (lat: number, lng: number) => lat >= 24 && lat <= 46 && lng >= 122 && lng <= 146;
+const pin = (lat: number, lng: number, precision: Pin["precision"]): Pin | null =>
+  inJapan(lat, lng) ? { ...project(lat, lng), precision } : null;
+
+// Geolonia only; null unless it reaches at least the town or neighborhood.
+async function geolonia(ja: string): Promise<Pin | null> {
+  const r = await normalize(ja);
+  if (!r.point || r.level < 3) return null;
+  return pin(r.point.lat, r.point.lng, r.level >= 8 ? "addr" : "area");
+}
+
+// A pin for a Japanese or English address, or null when it can't be placed.
+// Block-level matches count as exact ("addr"), the rest as the neighborhood.
 export async function locate(address: string): Promise<Pin | null> {
   if (!address) return null;
   try {
-    const r = await normalize(address);
-    const pt = r.point;
-    if (!pt || r.level < 3) return null;
-    if (pt.lat < 24 || pt.lat > 46 || pt.lng < 122 || pt.lng > 146) return null;
-    return { ...project(pt.lat, pt.lng), precision: r.level >= 8 ? "addr" : "area" };
+    if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(address)) return await geolonia(address);
+    const { num, area } = splitEnglish(address);
+    const code = postcode(address);
+    const base = code ? await fromPostcode(code, address) : null;
+    if (base) return (num && (await geolonia(base + num))) || (await geolonia(base));
+    if (!area) return null;
+    const hit = await nominatim(area);
+    if (!hit) return null;
+    return (num && hit.ja && (await geolonia(hit.ja + num))) || pin(hit.lat, hit.lng, "area");
   } catch (err) {
     console.error("[locate]", err);
     return null;

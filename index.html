@@ -92,19 +92,19 @@ li b{font-size:17px;line-height:1.25;display:flex;gap:8px;align-items:center}li 
 </style>
 <main><p class="note" style="margin-top:14px">Pins sit on the town block or neighborhood from the post or the place’s public address, so they’re close but not door-exact. “Good for toddlers” comes from the post, the chat or the venue’s visitor rules (checked Dec 22, 2026). “Probably fine” is Claude’s guess.</p>
 <div id="list"></div><p id="none" class="note" hidden style="margin-top:20px">Nothing matches. Clear a filter to see more.</p>
-<section id="addsec"><h2>Add a place</h2><p class="note" style="margin-top:6px">With a Japanese address it gets a pin on the map; without one it joins the list as “Not on the map”. Write the note in your own words: no quotes from the chat and no children’s names.</p>
+<section id="addsec"><h2>Add a place</h2><p class="note" style="margin-top:6px">With an address it gets a pin on the map; without one it joins the list as “Not on the map”. Write the note in your own words: no quotes from the chat and no children’s names.</p>
 <p id="addout" class="note" style="margin-top:10px">Sign in to add places. <button class="go2" type="button" data-signin style="margin-left:6px">Sign in</button></p>
 <form id="addf" hidden><label class="fld">Name<input name="name" maxlength="120" required></label>
 <label class="fld">Type<select name="category" required><option value="">Choose…</option><option value="cafe">Cafés and pastries</option><option value="rest">Restaurants</option><option value="act">Activities</option><option value="shop">Shopping</option><option value="stay">Places to stay</option></select></label>
 <label class="fld">City or area<input name="city" maxlength="80" placeholder="Osaka, Shibuya…"></label>
-<label class="fld">Address in Japanese (optional)<input name="address" maxlength="200" placeholder="東京都中央区銀座2-14-5" lang="ja"><span class="meta" style="font-weight:400">Copy it from the place’s website. Street number or neighborhood (丁目) is enough; English addresses can’t be placed.</span></label>
+<label class="fld">Address (optional)<input name="address" maxlength="200" placeholder="3 Chome-6-4 Nipponbashi, Naniwa Ward, Osaka, 556-0005"><span class="meta" style="font-weight:400">English or Japanese. Include the postcode if it’s in English. The pin shows the block or neighborhood.</span></label>
 <label class="fld">Link<input name="link" type="url" maxlength="500" placeholder="https://"></label>
 <label class="fld">Note<textarea name="note" maxlength="500" placeholder="Why it’s worth a visit"></textarea></label>
 <p class="err" id="adderr" role="alert" hidden></p><div class="btns"><button class="go" type="submit">Add to the list</button></div></form></section>
 <section><h2>Still need a location</h2><ul id="un"></ul></section>
 <section><h2>Tips the group shared</h2><ul id="tips"></ul></section>
 <section><h2>Not a place</h2><ul id="oth"></ul></section>
-<p class="note" style="margin-top:28px;font-size:13px">Map outline: Global Map Japan © Geospatial Information Authority of Japan, via jpn-atlas (BSD). Locations: Geolonia address data (CC BY 4.0).</p>
+<p class="note" style="margin-top:28px;font-size:13px">Map outline: Global Map Japan © Geospatial Information Authority of Japan, via jpn-atlas (BSD). Locations: Geolonia address data (CC BY 4.0); for added places also Japan Post postcode data and © OpenStreetMap contributors (ODbL).</p>
 </main>
 </div>
 <script>
