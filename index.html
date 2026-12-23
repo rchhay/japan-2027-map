@@ -249,7 +249,16 @@ async function star(p){if(!AU){openLogin();return}if(!p)return;const on=!SV.mine
 $('addf').addEventListener('submit',async x=>{x.preventDefault();const f=x.target,b=Object.fromEntries(new FormData(f));$('adderr').hidden=true;f.querySelector('.go').disabled=true;
  try{const s=await call('/api/places',b);apply(s);f.reset();toast(`Added ${b.name} under ${C[b.category][0]}. `+(s.located?'It has a pin on the map.':s.triedAddress?'The address couldn’t be found, so it’s not on the map.':'It’s not on the map.'))}
  catch(er){$('adderr').textContent=er.message;$('adderr').hidden=false;if(er.status==401){signOut();openLogin('Sign in again to add places.')}}finally{f.querySelector('.go').disabled=false}});
-addEventListener('focus',()=>{if(Date.now()-(refresh.t||0)>30000){refresh.t=Date.now();AU&&loaded?(pub(),refresh()):refresh()}});
+// Background refresh: every 10 s while the page is visible, and at once when you
+// come back to it. Hidden tabs don't ask, so the database can go to sleep.
+let ticking=false,lastSeen='';
+async function tick(){if(ticking||busy||!loaded||document.visibilityState!='visible')return;ticking=true;refresh.t=Date.now();
+ try{if(AU){const s=await call('/api/state'),k=JSON.stringify(s);if(k!=lastSeen&&!busy){lastSeen=k;apply(s)}}
+  else{const r=await fetch(API+'/stars');if(r.ok){const j=await r.json(),k=JSON.stringify(j.stars);if(k!=lastSeen&&!AU){lastSeen=k;SV.stars=j.stars||{};upd()}}}}
+ catch(er){if(er.status==401){signOut();openLogin('That name and passcode no longer match. Sign in again.')}}
+ finally{ticking=false}}
+setInterval(tick,10000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&Date.now()-(refresh.t||0)>10000){if(!loaded)refresh();else tick()}});
 function start(d){if(d&&d.st){Object.assign(st,d.st);$('q').value=st.q||''}upd();if(d&&d.v)setTimeout(()=>{v=d.v;req()},0)}
 const h=window.claude?.hot;h?.snapshot?.(()=>({st,v}));h?.ready?h.ready(start):start(h?.data);
 acct();refresh.t=Date.now();refresh();if(!AU&&!localStorage.getItem('j27skip'))openLogin();
