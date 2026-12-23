@@ -38,7 +38,7 @@ h1,h2,h3,p{margin:0}a{color:var(--link)}button,input{font:inherit;color:inherit}
 #acct{margin-left:auto;font-size:14px;color:var(--soft);display:flex;gap:8px;align-items:center}#acct button{background:none;border:0;color:var(--link);text-decoration:underline;cursor:pointer;font-weight:700;padding:8px 0}
 .star{min-width:44px;min-height:40px;border:1.5px solid var(--line);border-radius:20px;background:transparent;cursor:pointer;font-weight:700;font-size:15px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:4px;color:var(--soft)}
 .star[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#241411}
-li.pl{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px}.sv{display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:2px}.vot{font-size:12px;font-weight:700;color:var(--soft);letter-spacing:.06em;text-align:center;max-width:64px;line-height:1.3}
+li.pin-row{cursor:pointer}@media(hover:hover){li.pin-row:hover b{text-decoration:underline}}li.pl{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px}.sv{display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:2px}.vot{font-size:12px;font-weight:700;color:var(--soft);letter-spacing:.06em;text-align:center;max-width:64px;line-height:1.3}
 #login{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:22px;width:min(400px,calc(100vw - 32px))}#login::backdrop{background:#0007}
 #login h2{font-size:24px}#login p{margin-top:6px;color:var(--soft);font-size:15px}
 .fld{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:700}.fld input,.fld select,.fld textarea{min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:transparent;font:inherit;font-weight:400;color:inherit}.fld textarea{min-height:80px;resize:vertical}
@@ -131,7 +131,7 @@ const ok=p=>{const s=st.q.toLowerCase();return(!st.c.length||st.c.includes(p.c))
 let V=P;
 const posts=ps=>ps.filter(j=>D.post[j]).map(j=>`<a href="${e(D.post[j].u)}" target="_blank" rel="noopener">${e(D.post[j].w)}’s post</a>`).join('');
 const gm=p=>`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.q)}" target="_blank" rel="noopener">Google Maps</a>`;
-const li=p=>`<li id="it${p.i}" class="pl ${p.i==st.sel?'on':''}"><div><b><i style="background:${C[p.c][1]}"></i>${e(p.n)}</b><span class="meta">${e(p.a||'')}${p.add?` · added by ${e(p.add)}`:''}${p.k=='tod'?' · <span class="tag">Good for toddlers</span>':p.k=='old'?' · Better for older kids':''}</span>${p.t?`<p>${e(p.t)}</p>`:''}<div class="l">${'x' in p?`<button data-show="${p.i}">Show on map</button>`:'<span class="meta" style="padding:6px 0">Not on the map</span>'}${lk(p)}${gm(p)}${posts(p.p)}</div></div>${sv(p)}</li>`;
+const li=p=>`<li id="it${p.i}" class="pl ${'x' in p?'pin-row':''} ${p.i==st.sel?'on':''}"><div><b><i style="background:${C[p.c][1]}"></i>${e(p.n)}</b><span class="meta">${e(p.a||'')}${p.add?` · added by ${e(p.add)}`:''}${p.k=='tod'?' · <span class="tag">Good for toddlers</span>':p.k=='old'?' · Better for older kids':''}</span>${p.t?`<p>${e(p.t)}</p>`:''}<div class="l">${'x' in p?`<button data-show="${p.i}">Show on map</button>`:'<span class="meta" style="padding:6px 0">Not on the map</span>'}${lk(p)}${gm(p)}${posts(p.p)}</div></div>${sv(p)}</li>`;
 const SUB=[['tod','Good for toddlers'],['likely','Probably fine with a toddler'],['','Everything else']];
 function list(){
  if(!loaded){$('list').innerHTML=`<p class="note" style="margin-top:20px">${loadFailed?'The places didn’t load. Check your connection and reload the page.':'Loading places…'}</p>`;$('none').hidden=true;return}
@@ -192,7 +192,10 @@ function sel(i,fromList){st.sel=i;const p=P[i];card();
  if(fromList&&'x' in p){setPre(-1);v={x:p.x,y:p.y,s:Math.max(v.s,120)};if(innerWidth<960)mp.scrollIntoView({block:'center'})}
  draw();const l=mark();if(!fromList&&l&&innerWidth>=960)l.scrollIntoView({block:'nearest'})}
 $('card').addEventListener('click',x=>{if(x.target.closest('.x')){st.sel=-1;card();draw();mark()}const b=x.target.closest('[data-list]');if(b){const l=mark();if(l)l.scrollIntoView({block:'center'})}});
-$('list').addEventListener('click',x=>{const b=x.target.closest('[data-show]');if(b)sel(+b.dataset.show,true)});
+// A click anywhere on a row with a pin goes to it, except on its links and buttons
+// or while selecting text. "Show on map" stays for keyboard users.
+$('list').addEventListener('click',x=>{const b=x.target.closest('[data-show]');if(b){sel(+b.dataset.show,true);return}
+ if(x.target.closest('a,button,input')||String(getSelection()))return;const l=x.target.closest('li.pin-row');if(l)sel(+l.id.slice(2),true)});
 document.addEventListener('click',x=>{const b=x.target.closest('[data-star]');if(b)star(P[+b.dataset.star]);if(x.target.closest('[data-signin]'))openLogin()});
 function upd(){V=P.filter(ok);if(st.sel>=0&&(!P[st.sel]||!ok(P[st.sel])))st.sel=-1;
  document.querySelectorAll('#cats [data-c]').forEach(b=>b.setAttribute('aria-pressed',st.c.includes(b.dataset.c)));
