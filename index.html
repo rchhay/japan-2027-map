@@ -165,28 +165,31 @@ const clamp=s=>Math.max(smin,Math.min(smax,s));
 function fit(pts,pad=.82,minw=1.2){if(!pts.length)return;let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;for(const[x,y]of pts){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}const w=Math.max(c-a,minw),h=Math.max(d-b,minw);v={x:(a+c)/2,y:(b+d)/2,s:clamp(Math.min(W/w,H/h)*pad)};req()}
 const pp=f=>P.filter(f).filter(p=>'x' in p).map(p=>[p.x,p.y]),lp=ns=>ns.map(n=>D.L[n].slice(0,2));
 const PRE=[['Japan',()=>fit([[20,10],[850,700]],.95)],['Tokyo',()=>fit(lp(['Shinjuku','Toyosu','Asakusa','Shibuya']))],['Around Tokyo',()=>fit(pp(p=>p.r=='tokyo'||(p.r=='kanto'&&!/Hakone|Ashi|Gora|Owakudani|Amazake/.test(p.n+p.a))))],['Hakone',()=>fit(pp(p=>/Hakone/.test(p.a)))],['Osaka',()=>fit(lp(['Umeda','Namba','Horie','Tennoji']))],['Greater Osaka',()=>fit(pp(p=>p.r=='osaka'))],['Kyoto and Nara',()=>fit(pp(p=>p.r=='kyoto'))],['Hokkaido',()=>fit(pp(p=>p.r=='hokkaido'))]];
-$('pre').innerHTML=PRE.map(([n],i)=>`<button class="chip" data-p="${i}">${n}</button>`).join('');
-$('pre').addEventListener('click',x=>{const b=x.target.closest('[data-p]');if(b)PRE[b.dataset.p][1]()});
-function zoomAt(f,mx=W/2,my=H/2){const ux=v.x+(mx-W/2)/v.s,uy=v.y+(my-H/2)/v.s,s=clamp(v.s*f);v={x:ux-(mx-W/2)/s,y:uy-(my-H/2)/s,s};req()}
+$('pre').innerHTML=PRE.map(([n],i)=>`<button class="chip" data-p="${i}" aria-pressed="false">${n}</button>`).join('');
+// The location pill stays selected until the map is moved some other way.
+let preI=-1;function setPre(i){if(i==preI)return;preI=i;document.querySelectorAll('#pre [data-p]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p==i))}
+function goPre(i){PRE[i][1]();setPre(i)}
+$('pre').addEventListener('click',x=>{const b=x.target.closest('[data-p]');if(b)goPre(+b.dataset.p)});
+function zoomAt(f,mx=W/2,my=H/2){setPre(-1);const ux=v.x+(mx-W/2)/v.s,uy=v.y+(my-H/2)/v.s,s=clamp(v.s*f);v={x:ux-(mx-W/2)/s,y:uy-(my-H/2)/s,s};req()}
 $('zi').onclick=()=>zoomAt(2);$('zo').onclick=()=>zoomAt(.5);
-$('fitres').onclick=()=>fit(V.filter(p=>'x' in p).map(p=>[p.x,p.y]));
+$('fitres').onclick=()=>{setPre(-1);fit(V.filter(p=>'x' in p).map(p=>[p.x,p.y]))};
 mp.addEventListener('wheel',x=>{x.preventDefault();const r=mp.getBoundingClientRect();zoomAt(Math.exp(-x.deltaY*.0018),x.clientX-r.left,x.clientY-r.top)},{passive:false});
 const ptr=new Map();let moved=0,down=null,pinch=0;
 mp.addEventListener('pointerdown',x=>{if(x.target.closest('#card,.ctl'))return;ptr.set(x.pointerId,[x.clientX,x.clientY]);if(ptr.size==1){moved=0;down=x.target}else{moved=9;const[a,b]=[...ptr.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}mp.setPointerCapture(x.pointerId);mp.style.cursor='grabbing'});
 mp.addEventListener('pointermove',x=>{const o=ptr.get(x.pointerId);if(!o)return;const n=[x.clientX,x.clientY];
- if(ptr.size==1){const dx=n[0]-o[0],dy=n[1]-o[1];moved+=Math.abs(dx)+Math.abs(dy);v.x-=dx/v.s;v.y-=dy/v.s;ptr.set(x.pointerId,n);req()}
+ if(ptr.size==1){const dx=n[0]-o[0],dy=n[1]-o[1];moved+=Math.abs(dx)+Math.abs(dy);if(moved>=6)setPre(-1);v.x-=dx/v.s;v.y-=dy/v.s;ptr.set(x.pointerId,n);req()}
  else{ptr.set(x.pointerId,n);const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),r=mp.getBoundingClientRect();if(pinch)zoomAt(d/pinch,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top);pinch=d}});
 const up=x=>{if(!ptr.has(x.pointerId))return;ptr.delete(x.pointerId);pinch=0;mp.style.cursor='';if(!ptr.size&&moved<6&&down)hit(down);if(!ptr.size)down=null};
 mp.addEventListener('pointerup',up);mp.addEventListener('pointercancel',x=>{ptr.delete(x.pointerId);down=null});
 mp.addEventListener('dblclick',x=>{if(x.target.closest('#card,.ctl'))return;const r=mp.getBoundingClientRect();zoomAt(2,x.clientX-r.left,x.clientY-r.top)});
 function hit(t){const pin=t.closest('.pin'),cl=t.closest('.cl');
  if(pin){sel(+pin.dataset.i,false);return}
- if(cl){const ids=cl.dataset.g.split(',').map(Number);fit(ids.map(i=>[P[i].x,P[i].y]),.6,.02);return}
+ if(cl){setPre(-1);const ids=cl.dataset.g.split(',').map(Number);fit(ids.map(i=>[P[i].x,P[i].y]),.6,.02);return}
  if(t.closest('#ov')&&st.sel>=0){st.sel=-1;card();draw();mark()}}
 ov.addEventListener('keydown',x=>{if(x.key=='Enter'||x.key==' '){x.preventDefault();hit(x.target)}});
 function mark(){document.querySelectorAll('#list li.on').forEach(l=>l.classList.remove('on'));const l=$('it'+st.sel);if(l)l.classList.add('on');return l}
 function sel(i,fromList){st.sel=i;const p=P[i];card();
- if(fromList&&'x' in p){v={x:p.x,y:p.y,s:Math.max(v.s,120)};if(innerWidth<960)mp.scrollIntoView({block:'center'})}
+ if(fromList&&'x' in p){setPre(-1);v={x:p.x,y:p.y,s:Math.max(v.s,120)};if(innerWidth<960)mp.scrollIntoView({block:'center'})}
  draw();const l=mark();if(!fromList&&l&&innerWidth>=960)l.scrollIntoView({block:'nearest'})}
 $('card').addEventListener('click',x=>{if(x.target.closest('.x')){st.sel=-1;card();draw();mark()}const b=x.target.closest('[data-list]');if(b){const l=mark();if(l)l.scrollIntoView({block:'center'})}});
 $('list').addEventListener('click',x=>{const b=x.target.closest('[data-show]');if(b)sel(+b.dataset.show,true)});
@@ -207,7 +210,7 @@ $('q').addEventListener('input',x=>{st.q=x.target.value.trim();upd()});
 $('clr').onclick=()=>{Object.assign(st,{c:[],w:[],k:false,q:''});$('q').value='';upd()};
 const sm=([i,t])=>`<li><p>${e(t)}</p><div class="l">${posts([i])}</div></li>`;
 addEventListener('claude:export',x=>x.detail.setRows('#list',V.map(p=>({Name:p.n,Type:C[p.c][0],Area:p.a,Toddler:K[p.k]||'',Notes:p.t,'Shared by':p.by.join(', '),Posts:p.p.map(j=>D.post[j]?.u).join(' '),Link:p.link||'',Stars:nst(p),'Starred by':vot(p).join(' ')}))));
-const ro=new ResizeObserver(()=>{const r=mp.getBoundingClientRect();const first=W==1;W=r.width||1;H=r.height||1;smin=Math.min(W/840,H/760)*.8;document.documentElement.style.setProperty('--bh',$('bar').offsetHeight+'px');if(first)PRE[0][1]();else req()});ro.observe(mp);
+const ro=new ResizeObserver(()=>{const r=mp.getBoundingClientRect();const first=W==1;W=r.width||1;H=r.height||1;smin=Math.min(W/840,H/760)*.8;document.documentElement.style.setProperty('--bh',$('bar').offsetHeight+'px');if(first)goPre(0);else req()});ro.observe(mp);
 
 // Voting: stars and added places live in the japan-2027 Neon project, behind a Neon Function.
 // The function checks the name and trip passcode; neither is in this page.
