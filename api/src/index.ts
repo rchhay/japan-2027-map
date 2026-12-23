@@ -95,9 +95,6 @@ const grouped = (rows: { place_id: string; voter: string }[]) => {
   return out;
 };
 
-// Just the stars, for the page's background refresh (small, public, read-only).
-app.get("/stars", async (c) => c.json({ stars: grouped(await starRows()) }));
-
 // Everything a visitor sees without signing in.
 app.get("/places", async (c) => {
   const [places, posts, extras, stars] = await Promise.all([
