@@ -3,3 +3,11 @@
 A map of the places our group chat shared for a Japan trip, filterable by type, who shared it, and toddler-friendly picks.
 
 Map outline: Global Map Japan © Geospatial Information Authority of Japan, via jpn-atlas (BSD). Locations: Geolonia address data (CC BY 4.0).
+
+## Voting
+
+Signed-in members of the group can star places (their initials show under the star), sort by "Most starred", and add places that aren't on the map yet. Added places never get a pin: pins come only from the address data above.
+
+- Backend: `api/`, a Hono app deployed as the Neon Function `votes` in the Neon project `japan-2027` (branch `main`), with two tables, `stars` (place name + voter) and `added_places`. Stars on map places are keyed by the place's name, so renaming a place in `index.html` drops its stars.
+- Sign-in: every API call checks the voter's name against `ALLOWED_NAMES` and the shared `TRIP_PASSCODE`. Both are function secrets kept in `api/.env` (gitignored) and never appear in the page or this repo. The browser remembers the name and passcode in localStorage. The API returns initials only, and allows requests from rchhay.github.io and localhost.
+- Deploy after changing `api/`: `cd api && npm install && npx neon deploy --env .env` (needs Node 20.19+ and `npx neon auth` once). To change the passcode or the names, edit `api/.env` and deploy again.

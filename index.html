@@ -32,7 +32,26 @@ h1,h2,h3,p{margin:0}a{color:var(--link)}button,input{font:inherit;color:inherit}
 <div class="row" id="cats"><span class="lab">Type</span></div>
 <div class="row" id="who"><span class="lab">Shared by</span></div>
 <div class="row"><button class="chip" id="kid" aria-pressed="false">Toddler-friendly</button><input id="q" type="search" placeholder="Search places or notes" aria-label="Search places or notes"><button class="chip" id="clr" hidden>Clear all</button><span id="n" role="status"></span></div>
+<div class="row" id="sorts"><span class="lab">Sort</span><button class="chip" data-s="type" aria-pressed="true">By type</button><button class="chip" data-s="stars" aria-pressed="false">★ Most starred</button><span id="acct"></span></div>
 </div>
+<style>
+#acct{margin-left:auto;font-size:14px;color:var(--soft);display:flex;gap:8px;align-items:center}#acct button{background:none;border:0;color:var(--link);text-decoration:underline;cursor:pointer;font-weight:700;padding:8px 0}
+.star{min-width:44px;min-height:40px;border:1.5px solid var(--line);border-radius:20px;background:transparent;cursor:pointer;font-weight:700;font-size:15px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:4px;color:var(--soft)}
+.star[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#241411}
+li.pl{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px}.sv{display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:2px}.vot{font-size:12px;font-weight:700;color:var(--soft);letter-spacing:.06em;text-align:center;max-width:64px;line-height:1.3}
+#login{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:22px;width:min(400px,calc(100vw - 32px))}#login::backdrop{background:#0007}
+#login h2{font-size:24px}#login p{margin-top:6px;color:var(--soft);font-size:15px}
+.fld{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:700}.fld input,.fld select,.fld textarea{min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:transparent;font:inherit;font-weight:400;color:inherit}.fld textarea{min-height:80px;resize:vertical}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.go{min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--red);color:#fff;font-weight:700;cursor:pointer}.go2{min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:22px;background:transparent;font-weight:700;cursor:pointer}
+.err{color:var(--link);font-weight:700;margin-top:10px;font-size:15px}#addf{max-width:520px}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;z-index:20;max-width:calc(100vw - 32px)}
+</style>
+<dialog id="login"><form id="loginf" method="dialog"><h2>Who’s voting?</h2><p>Sign in once to star places and add new ones. This browser remembers you.</p>
+<label class="fld">Your first name<input id="lname" name="name" autocomplete="given-name" required></label>
+<label class="fld">Trip passcode<input id="lpass" name="pass" type="password" autocomplete="current-password" required></label>
+<p class="err" id="lerr" role="alert" hidden></p>
+<div class="btns"><button class="go" type="submit" id="lgo">Sign in</button><button class="go2" type="button" id="lskip">Just look around</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
 <style>
 .wrap{display:grid;grid-template-columns:minmax(0,1fr)}
 @media(min-width:960px){.wrap{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.mapcol{position:sticky;top:var(--bh,150px);height:calc(100vh - var(--bh,150px));align-self:start}}
@@ -73,6 +92,14 @@ li b{font-size:17px;line-height:1.25;display:flex;gap:8px;align-items:center}li 
 </style>
 <main><p class="note" style="margin-top:14px">Pins sit on the town block or neighborhood from the post or the place’s public address, so they’re close but not door-exact. “Good for toddlers” comes from the post, the chat or the venue’s visitor rules (checked Dec 22, 2026). “Probably fine” is Claude’s guess.</p>
 <div id="list"></div><p id="none" class="note" hidden style="margin-top:20px">Nothing matches. Clear a filter to see more.</p>
+<section id="addsec"><h2>Add a place</h2><p class="note" style="margin-top:6px">It joins the list as “Not on the map”. Write the note in your own words: no quotes from the chat and no children’s names.</p>
+<p id="addout" class="note" style="margin-top:10px">Sign in to add places. <button class="go2" type="button" data-signin style="margin-left:6px">Sign in</button></p>
+<form id="addf" hidden><label class="fld">Name<input name="name" maxlength="120" required></label>
+<label class="fld">Type<select name="category" required><option value="">Choose…</option><option value="cafe">Cafés and pastries</option><option value="rest">Restaurants</option><option value="act">Activities</option><option value="shop">Shopping</option><option value="stay">Places to stay</option></select></label>
+<label class="fld">City or area<input name="city" maxlength="80" placeholder="Osaka, Shibuya…"></label>
+<label class="fld">Link<input name="link" type="url" maxlength="500" placeholder="https://"></label>
+<label class="fld">Note<textarea name="note" maxlength="500" placeholder="Why it’s worth a visit"></textarea></label>
+<p class="err" id="adderr" role="alert" hidden></p><div class="btns"><button class="go" type="submit">Add to the list</button></div></form></section>
 <section><h2>Still need a location</h2><ul id="un"></ul></section>
 <section><h2>Tips the group shared</h2><ul id="tips"></ul></section>
 <section><h2>Not a place</h2><ul id="oth"></ul></section>
@@ -85,26 +112,29 @@ const D={"P":[{"n":"Pain Maison (Ginza)","c":"cafe","r":"tokyo","a":"Ginza","k":
 const $=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const C={cafe:['Cafés and pastries','#9a5a2e'],rest:['Restaurants','#d8412a'],act:['Activities','#2563a8'],shop:['Shopping','#7a3e9d'],stay:['Places to stay','#13807a']};
 const K={tod:'Good for toddlers',likely:'Probably fine with a toddler',old:'Better for older kids'};
-const P=D.P;P.forEach((p,i)=>{p.i=i;p.by=[...new Set(p.p.map(j=>D.post[j].w))]});
-const cnt={};P.forEach(p=>p.by.forEach(w=>cnt[w]=(cnt[w]||0)+1));const WHO=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
-const st={c:[],w:[],k:false,q:'',sel:-1};
+const BASE=D.P;BASE.forEach((p,i)=>{p.i=i;p.key=p.n;p.by=[...new Set(p.p.map(j=>D.post[j].w))]});let P=BASE;
+const cnt={};BASE.forEach(p=>p.by.forEach(w=>cnt[w]=(cnt[w]||0)+1));const WHO=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+const st={c:[],w:[],k:false,q:'',sel:-1,sort:'type'};
 const mp=$('map'),base=$('base'),ov=$('ov');let W=1,H=1,v={x:430,y:390,s:1},smin=.5,smax=1200;
 $('cats').insertAdjacentHTML('beforeend',Object.entries(C).map(([k,[n,c]])=>`<button class="chip" data-c="${k}" aria-pressed="false"><i style="background:${c}"></i>${n}</button>`).join(''));
 $('who').insertAdjacentHTML('beforeend',WHO.map(w=>`<button class="chip" data-w="${e(w)}" aria-pressed="false">${e(w)} <span style="opacity:.6">${cnt[w]}</span></button>`).join(''));
-const ok=p=>{const s=st.q.toLowerCase();return(!st.c.length||st.c.includes(p.c))&&(!st.w.length||p.by.some(w=>st.w.includes(w)))&&(!st.k||p.k=='tod'||p.k=='likely')&&(!s||(p.n+' '+p.a+' '+p.t+' '+p.by.join(' ')).toLowerCase().includes(s))};
+const ok=p=>{const s=st.q.toLowerCase();return(!st.c.length||st.c.includes(p.c))&&(!st.w.length||p.by.some(w=>st.w.includes(w)))&&(!st.k||p.k=='tod'||p.k=='likely')&&(!s||(p.n+' '+p.a+' '+p.t+' '+p.by.join(' ')+' '+(p.add||'')).toLowerCase().includes(s))};
 let V=P;
 const posts=ps=>ps.map(j=>`<a href="${e(D.post[j].u)}" target="_blank" rel="noopener">${e(D.post[j].w)}’s post</a>`).join('');
 const gm=p=>`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.q)}" target="_blank" rel="noopener">Google Maps</a>`;
-const li=p=>`<li id="it${p.i}" class="${p.i==st.sel?'on':''}"><b><i style="background:${C[p.c][1]}"></i>${e(p.n)}</b><span class="meta">${e(p.a)}${p.k=='tod'?' · <span class="tag">Good for toddlers</span>':p.k=='old'?' · Better for older kids':''}</span>${p.t?`<p>${e(p.t)}</p>`:''}<div class="l">${'x' in p?`<button data-show="${p.i}">Show on map</button>`:'<span class="meta" style="padding:6px 0">Not on the map</span>'}${gm(p)}${posts(p.p)}</div></li>`;
+const li=p=>`<li id="it${p.i}" class="pl ${p.i==st.sel?'on':''}"><div><b><i style="background:${C[p.c][1]}"></i>${e(p.n)}</b><span class="meta">${e(p.a||'')}${p.add?` · added by ${e(p.add)}`:''}${p.k=='tod'?' · <span class="tag">Good for toddlers</span>':p.k=='old'?' · Better for older kids':''}</span>${p.t?`<p>${e(p.t)}</p>`:''}<div class="l">${'x' in p?`<button data-show="${p.i}">Show on map</button>`:'<span class="meta" style="padding:6px 0">Not on the map</span>'}${lk(p)}${gm(p)}${posts(p.p)}</div></div>${sv(p)}</li>`;
 const SUB=[['tod','Good for toddlers'],['likely','Probably fine with a toddler'],['','Everything else']];
 function list(){
+ if(st.sort=='stars'){const x=[...V].sort((a,b)=>nst(b)-nst(a)||a.n.localeCompare(b.n)),y=x.filter(p=>nst(p)),z=x.filter(p=>!nst(p));
+  $('list').innerHTML=`<section><h2>Most starred</h2>${y.length?`<ul>${y.map(li).join('')}</ul>`:`<p class="note" style="margin-top:6px">${AU?'No stars yet. Tap ☆ on a place to star it.':'Sign in to see and give stars.'}</p>`}</section>${z.length?`<section><h2>No stars yet</h2><ul>${z.map(li).join('')}</ul></section>`:''}`;
+  $('none').hidden=!!V.length;return}
  $('list').innerHTML=Object.entries(C).map(([k,[n]])=>{const x=V.filter(p=>p.c==k);return x.length?`<section><h2>${n}</h2>${SUB.map(([t,h])=>{const y=x.filter(p=>(p.k=='old'?'':p.k)==t);return y.length?`<h3 class="s ${t=='tod'?'k':''}"><span>${h}</span> ${y.length}</h3><ul>${y.map(li).join('')}</ul>`:''}).join('')}</section>`:''}).join('');
  $('none').hidden=!!V.length;
 }
 function card(){
  const p=P[st.sel];if(!p){$('card').hidden=true;return}
  $('card').hidden=false;
- $('card').innerHTML=`<button class="x" aria-label="Close">×</button><h3>${e(p.n)}</h3><div class="meta">${e(C[p.c][0])} · ${e(p.a)}${p.pr=='area'?' · pin shows the neighborhood':''}</div>${p.k&&K[p.k]?`<div style="margin-top:4px">${p.k=='tod'?`<span class="tag">${K.tod}</span>`:`<span class="meta">${K[p.k]}</span>`}</div>`:''}${p.t?`<p style="margin-top:6px;font-size:15px">${e(p.t)}</p>`:''}<div class="meta">Shared by ${e(p.by.join(', '))}</div><div class="l">${gm(p)}${posts(p.p)}<button data-list="${p.i}">Show in list</button></div>`;
+ $('card').innerHTML=`<button class="x" aria-label="Close">×</button><h3>${e(p.n)}</h3><div class="meta">${e(C[p.c][0])} · ${e(p.a)}${p.pr=='area'?' · pin shows the neighborhood':''}</div>${p.k&&K[p.k]?`<div style="margin-top:4px">${p.k=='tod'?`<span class="tag">${K.tod}</span>`:`<span class="meta">${K[p.k]}</span>`}</div>`:''}${p.t?`<p style="margin-top:6px;font-size:15px">${e(p.t)}</p>`:''}<div class="meta">${p.add?`Added by ${e(p.add)}`:`Shared by ${e(p.by.join(', '))}`}</div><div style="display:flex;gap:10px;align-items:center;margin-top:6px">${starb(p)}<span class="vot" style="max-width:none">${e(vot(p).join(' '))}</span></div><div class="l">${lk(p)}${gm(p)}${posts(p.p)}<button data-list="${p.i}">Show in list</button></div>`;
 }
 const sx=x=>(x-v.x)*v.s+W/2,sy=y=>(y-v.y)*v.s+H/2;
 function draw(){
@@ -150,9 +180,11 @@ function sel(i,fromList){st.sel=i;const p=P[i];card();
  draw();const l=mark();if(!fromList&&l&&innerWidth>=960)l.scrollIntoView({block:'nearest'})}
 $('card').addEventListener('click',x=>{if(x.target.closest('.x')){st.sel=-1;card();draw();mark()}const b=x.target.closest('[data-list]');if(b){const l=mark();if(l)l.scrollIntoView({block:'center'})}});
 $('list').addEventListener('click',x=>{const b=x.target.closest('[data-show]');if(b)sel(+b.dataset.show,true)});
-function upd(){V=P.filter(ok);if(st.sel>=0&&!ok(P[st.sel]))st.sel=-1;
+document.addEventListener('click',x=>{const b=x.target.closest('[data-star]');if(b)star(P[+b.dataset.star]);if(x.target.closest('[data-signin]'))openLogin()});
+function upd(){V=P.filter(ok);if(st.sel>=0&&(!P[st.sel]||!ok(P[st.sel])))st.sel=-1;
  document.querySelectorAll('#cats [data-c]').forEach(b=>b.setAttribute('aria-pressed',st.c.includes(b.dataset.c)));
  document.querySelectorAll('#who [data-w]').forEach(b=>b.setAttribute('aria-pressed',st.w.includes(b.dataset.w)));
+ document.querySelectorAll('#sorts [data-s]').forEach(b=>b.setAttribute('aria-pressed',st.sort==b.dataset.s));
  $('kid').setAttribute('aria-pressed',st.k);$('clr').hidden=!(st.c.length||st.w.length||st.k||st.q);
  const pin=V.filter(p=>'x' in p).length;$('n').textContent=`${V.length} ${V.length==1?'place':'places'}, ${pin} on the map`;
  list();card();draw();mark()}
@@ -160,14 +192,52 @@ const tog=(a,x)=>a.includes(x)?a.filter(y=>y!=x):a.concat(x);
 $('cats').addEventListener('click',x=>{const b=x.target.closest('[data-c]');if(b){st.c=tog(st.c,b.dataset.c);upd()}});
 $('who').addEventListener('click',x=>{const b=x.target.closest('[data-w]');if(b){st.w=tog(st.w,b.dataset.w);upd()}});
 $('kid').onclick=()=>{st.k=!st.k;upd()};
+$('sorts').addEventListener('click',x=>{const b=x.target.closest('[data-s]');if(b){st.sort=b.dataset.s;upd()}});
 $('q').addEventListener('input',x=>{st.q=x.target.value.trim();upd()});
 $('clr').onclick=()=>{Object.assign(st,{c:[],w:[],k:false,q:''});$('q').value='';upd()};
 const sm=([i,t])=>`<li><p>${e(t)}</p><div class="l">${posts([i])}</div></li>`;
 $('un').innerHTML=D.UN.map(sm).join('');$('tips').innerHTML=D.TIPS.map(sm).join('');$('oth').innerHTML=D.OTHER.map(sm).join('');
-addEventListener('claude:export',x=>x.detail.setRows('#list',V.map(p=>({Name:p.n,Type:C[p.c][0],Area:p.a,Toddler:K[p.k]||'',Notes:p.t,'Shared by':p.by.join(', '),Posts:p.p.map(j=>D.post[j].u).join(' ')}))));
+addEventListener('claude:export',x=>x.detail.setRows('#list',V.map(p=>({Name:p.n,Type:C[p.c][0],Area:p.a,Toddler:K[p.k]||'',Notes:p.t,'Shared by':p.by.join(', '),Posts:p.p.map(j=>D.post[j].u).join(' '),Link:p.link||'',Stars:nst(p),'Starred by':vot(p).join(' ')}))));
 const ro=new ResizeObserver(()=>{const r=mp.getBoundingClientRect();const first=W==1;W=r.width||1;H=r.height||1;smin=Math.min(W/840,H/760)*.8;document.documentElement.style.setProperty('--bh',$('bar').offsetHeight+'px');if(first)PRE[0][1]();else req()});ro.observe(mp);
+
+// Voting: stars and added places live in the japan-2027 Neon project, behind a Neon Function.
+// The function checks the name and trip passcode; neither is in this page.
+const API='https://br-lively-violet-bl98jovn-votes.compute.c-17.us-east-1.aws.neon.tech';
+let AU=null;try{AU=JSON.parse(localStorage.getItem('j27auth')||'null')}catch(_){}
+const SV={stars:{},mine:new Set(),me:''};
+const vot=p=>SV.stars[p.key]||[],nst=p=>vot(p).length;
+const starb=p=>{const on=SV.mine.has(p.key);return`<button class="star" data-star="${p.i}" aria-pressed="${on}" aria-label="${on?'Unstar':'Star'} ${e(p.n)}">${on?'★':'☆'}${nst(p)?` ${nst(p)}`:''}</button>`};
+const sv=p=>`<div class="sv">${starb(p)}${nst(p)?`<span class="vot">${e(vot(p).join(' '))}</span>`:''}</div>`;
+const lk=p=>p.link&&/^https?:\/\//i.test(p.link)?`<a href="${e(p.link)}" target="_blank" rel="noopener">Link</a>`:'';
+function toast(t){const o=$('toast');o.textContent=t;o.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>o.hidden=true,4000)}
+async function call(path,body){const r=await fetch(API+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Voter':AU.name,'X-Passcode':AU.pass},body:body?JSON.stringify(body):undefined});
+ const j=await r.json().catch(()=>({}));if(!r.ok){const er=new Error(j.error||'Something went wrong. Try again.');er.status=r.status;throw er}return j}
+function apply(s){SV.stars=s.stars||{};SV.mine=new Set(s.mine||[]);SV.me=s.me||'';
+ P=BASE.concat((s.places||[]).map((q,j)=>({i:BASE.length+j,key:q.key,n:q.n,c:q.c,a:q.a,t:q.t,link:q.link,add:q.by,k:'',p:[],by:[]})));upd()}
+function acct(){$('acct').innerHTML=AU?`Signed in as ${e(AU.name)} <button id="out">Sign out</button>`:`<button data-signin>Sign in to vote</button>`;
+ $('addf').hidden=!AU;$('addout').hidden=!!AU}
+function signOut(){AU=null;localStorage.removeItem('j27auth');SV.stars={};SV.mine=new Set();P=BASE;if(st.sel>=BASE.length)st.sel=-1;acct();upd()}
+$('acct').addEventListener('click',x=>{if(x.target.id=='out')signOut()});
+async function refresh(){if(!AU)return;try{apply(await call('/api/state'))}catch(er){if(er.status==401){signOut();openLogin('That name and passcode no longer match. Sign in again.')}else toast('Stars didn’t load: '+er.message)}}
+function openLogin(msg){$('lerr').hidden=!msg;$('lerr').textContent=msg||'';const d=$('login');if(!d.open)d.showModal();$('lname').focus()}
+$('lskip').onclick=()=>{localStorage.setItem('j27skip','1');$('login').close()};
+$('loginf').addEventListener('submit',async x=>{x.preventDefault();const name=$('lname').value.trim(),pass=$('lpass').value;$('lgo').disabled=true;$('lerr').hidden=true;
+ const prev=AU;AU={name,pass};
+ try{const s=await call('/api/state');localStorage.setItem('j27auth',JSON.stringify(AU));$('lpass').value='';$('login').close();acct();apply(s);toast(`Signed in. Tap ☆ to star a place.`)}
+ catch(er){AU=prev;$('lerr').textContent=er.message;$('lerr').hidden=false}finally{$('lgo').disabled=false}});
+let busy=0;
+async function star(p){if(!AU){openLogin();return}if(!p)return;const on=!SV.mine.has(p.key);
+ const was={s:{...SV.stars},m:new Set(SV.mine)};
+ SV.mine[on?'add':'delete'](p.key);SV.stars={...SV.stars,[p.key]:on?vot(p).concat(SV.me):vot(p).filter(v=>v!=SV.me)};upd();busy++;
+ try{const s=await call('/api/star',{place:p.key,on});if(--busy==0)apply(s)}
+ catch(er){busy--;SV.stars=was.s;SV.mine=was.m;upd();if(er.status==401){signOut();openLogin('Sign in again to star places.')}else toast(er.message)}}
+$('addf').addEventListener('submit',async x=>{x.preventDefault();const f=x.target,b=Object.fromEntries(new FormData(f));$('adderr').hidden=true;f.querySelector('.go').disabled=true;
+ try{apply(await call('/api/places',b));f.reset();toast(`Added ${b.name}. It’s in the list under ${C[b.category][0]}.`)}
+ catch(er){$('adderr').textContent=er.message;$('adderr').hidden=false;if(er.status==401){signOut();openLogin('Sign in again to add places.')}}finally{f.querySelector('.go').disabled=false}});
+addEventListener('focus',()=>{if(AU&&Date.now()-(refresh.t||0)>30000){refresh.t=Date.now();refresh()}});
 function start(d){if(d&&d.st){Object.assign(st,d.st);$('q').value=st.q||''}upd();if(d&&d.v)setTimeout(()=>{v=d.v;req()},0)}
 const h=window.claude?.hot;h?.snapshot?.(()=>({st,v}));h?.ready?h.ready(start):start(h?.data);
+acct();if(AU){refresh.t=Date.now();refresh()}else if(!localStorage.getItem('j27skip'))openLogin();
 (async()=>{try{const r=await fetch('map.json');if(!r.ok)throw 0;const rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;$('load').textContent=`Loading map… ${Math.round(n/1024)} KB`}
  const m=JSON.parse(new TextDecoder().decode(await new Blob(ch).arrayBuffer()));$('land').setAttribute('d',m.land);$('prefl').setAttribute('d',m.pref);$('munil').setAttribute('d',m.muni);$('load').hidden=true}
  catch(_){$('load').textContent='The map outline didn’t load. Pins still work.'}})();

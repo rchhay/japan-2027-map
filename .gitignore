@@ -1,0 +1,5 @@
+api/node_modules/
+api/dist/
+api/.env
+.DS_Store
+.claude/

@@ -1,0 +1,20 @@
+{
+  "name": "japan-2027-votes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=esm --minify --outfile=dist/index.mjs --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
+    "zip": "npm run build && cd dist && rm -f fn.zip && zip -q fn.zip index.mjs"
+  },
+  "dependencies": {
+    "@neon/functions": "latest",
+    "hono": "^4",
+    "pg": "^8"
+  },
+  "devDependencies": {
+    "@neon/config": "^1.19.0",
+    "@types/pg": "^8",
+    "esbuild": "^0.25",
+    "neon": "^9.23.0"
+  }
+}
