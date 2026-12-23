@@ -21,7 +21,7 @@ const digest = (s: string) => createHash("sha256").update(s).digest();
 const PASS = digest(process.env.TRIP_PASSCODE ?? "");
 const HAS_PASS = !!process.env.TRIP_PASSCODE;
 
-const CATEGORIES = ["cafe", "rest", "act", "shop", "stay"];
+const CATEGORIES = ["cafe", "rest", "act", "shop", "hotel"];
 const ORIGINS = [/^https:\/\/rchhay\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
 // Initials shown in the page. Initials stay unique: if two names share a first

@@ -95,7 +95,7 @@ li b{font-size:17px;line-height:1.25;display:flex;gap:8px;align-items:center}li 
 <section id="addsec"><h2>Add a place</h2><p class="note" style="margin-top:6px">With an address it gets a pin on the map; without one it joins the list as “Not on the map”. Write the note in your own words: no quotes from the chat and no children’s names.</p>
 <p id="addout" class="note" style="margin-top:10px">Sign in to add places. <button class="go2" type="button" data-signin style="margin-left:6px">Sign in</button></p>
 <form id="addf" hidden><label class="fld">Name<input name="name" maxlength="120" required></label>
-<label class="fld">Type<select name="category" required><option value="">Choose…</option><option value="cafe">Cafés and pastries</option><option value="rest">Restaurants</option><option value="act">Activities</option><option value="shop">Shopping</option><option value="stay">Places to stay</option></select></label>
+<label class="fld">Type<select name="category" required><option value="">Choose…</option><option value="cafe">Cafés and pastries</option><option value="rest">Restaurants</option><option value="act">Activities</option><option value="shop">Shopping</option><option value="hotel">Our hotels</option></select></label>
 <label class="fld">City or area<input name="city" maxlength="80" placeholder="Osaka, Shibuya…"></label>
 <label class="fld">Address (optional)<input name="address" maxlength="200" placeholder="3 Chome-6-4 Nipponbashi, Naniwa Ward, Osaka, 556-0005"><span class="meta" style="font-weight:400">English or Japanese. Include the postcode if it’s in English. The pin shows the block or neighborhood.</span></label>
 <label class="fld">Link<input name="link" type="url" maxlength="500" placeholder="https://"></label>
@@ -112,7 +112,7 @@ li b{font-size:17px;line-height:1.25;display:flex;gap:8px;align-items:center}li 
 // The places, post links and tips are loaded from the API (Neon); only the map labels live here.
 const D={P:[],post:[],UN:[],TIPS:[],OTHER:[],L:{"Shinjuku":[462.17,311.44,2],"Shibuya":[462.06,312.42,2],"Ueno":[463.85,310.7,2],"Akihabara":[463.79,311.21,2],"Toyosu":[464.43,312.6,2],"Asakusa":[464.38,310.71,2],"Umeda":[359.85,339.89,2],"Namba":[359.96,340.93,2],"Shinsaibashi":[360.01,340.8,2],"Tennoji":[360.33,341.46,2],"Horie":[359.77,340.77,2],"Yokohama":[460.28,318.22,1],"Lake Ashi":[446.21,326.46,1],"Kyoto":[366.54,331.58,0],"Nara":[368.11,340.63,1],"Sapporo":[495.05,91.98,0],"Nagoya":[393.94,326.74,0],"Kanazawa":[389.06,284.88,0],"Kitami":[548.92,67.74,1],"Tokyo":[463.67,312.05,0],"Ginza":[463.67,312.05,2],"Osaka":[359.96,340.93,0]}};
 const $=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const C={cafe:['Cafés and pastries','#9a5a2e'],rest:['Restaurants','#d8412a'],act:['Activities','#2563a8'],shop:['Shopping','#7a3e9d'],stay:['Places to stay','#13807a']};
+const C={hotel:['Our hotels','#13807a'],cafe:['Cafés and pastries','#9a5a2e'],rest:['Restaurants','#d8412a'],act:['Activities','#2563a8'],shop:['Shopping','#7a3e9d']};
 const K={tod:'Good for toddlers',likely:'Probably fine with a toddler',old:'Better for older kids'};
 let BASE=[],P=BASE,ADDED=[],cnt={},WHO=[];
 const rebuild=()=>{P=BASE.concat(ADDED.map((q,j)=>({...q,i:BASE.length+j,key:q.id,p:q.p||[],by:[]})))};
@@ -130,7 +130,7 @@ function setData(d){D.post=[];(d.post||[]).forEach(q=>D.post[q.id]=q);D.UN=d.UN|
 const ok=p=>{const s=st.q.toLowerCase();return(!st.c.length||st.c.includes(p.c))&&(!st.w.length||p.by.some(w=>st.w.includes(w)))&&(!st.k||p.k=='tod'||p.k=='likely')&&(!s||(p.n+' '+p.a+' '+p.t+' '+p.by.join(' ')+' '+(p.add||'')+' '+(p.addr||'')).toLowerCase().includes(s))};
 let V=P;
 const posts=ps=>ps.filter(j=>D.post[j]).map(j=>`<a href="${e(D.post[j].u)}" target="_blank" rel="noopener">${e(D.post[j].w)}’s post</a>`).join('');
-const gm=p=>`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.q)}" target="_blank" rel="noopener">Google Maps</a>`;
+const gm=p=>isGm(p.link)?'':`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.q)}" target="_blank" rel="noopener">Google Maps</a>`;
 const li=p=>`<li id="it${p.i}" class="pl ${'x' in p?'pin-row':''} ${p.i==st.sel?'on':''}"><div><b><i style="background:${C[p.c][1]}"></i>${e(p.n)}</b><span class="meta">${e(p.a||'')}${p.add?` · added by ${e(p.add)}`:''}${p.k=='tod'?' · <span class="tag">Good for toddlers</span>':p.k=='old'?' · Better for older kids':''}</span>${p.t?`<p>${e(p.t)}</p>`:''}<div class="l">${'x' in p?`<button data-show="${p.i}">Show on map</button>`:'<span class="meta" style="padding:6px 0">Not on the map</span>'}${lk(p)}${gm(p)}${posts(p.p)}</div></div>${sv(p)}</li>`;
 const SUB=[['tod','Good for toddlers'],['likely','Probably fine with a toddler'],['','Everything else']];
 function list(){
@@ -138,7 +138,7 @@ function list(){
  if(st.sort=='stars'){const x=[...V].sort((a,b)=>nst(b)-nst(a)||a.n.localeCompare(b.n)),y=x.filter(p=>nst(p)),z=x.filter(p=>!nst(p));
   $('list').innerHTML=`<section><h2>Most starred</h2>${y.length?`<ul>${y.map(li).join('')}</ul>`:`<p class="note" style="margin-top:6px">${AU?'No stars yet. Tap ☆ on a place to star it.':'No stars yet. Sign in to star places.'}</p>`}</section>${z.length?`<section><h2>No stars yet</h2><ul>${z.map(li).join('')}</ul></section>`:''}`;
   $('none').hidden=!!V.length;return}
- $('list').innerHTML=Object.entries(C).map(([k,[n]])=>{const x=V.filter(p=>p.c==k);return x.length?`<section><h2>${n}</h2>${SUB.map(([t,h])=>{const y=x.filter(p=>(p.k=='old'?'':p.k)==t);return y.length?`<h3 class="s ${t=='tod'?'k':''}"><span>${h}</span> ${y.length}</h3><ul>${y.map(li).join('')}</ul>`:''}).join('')}</section>`:''}).join('');
+ $('list').innerHTML=Object.entries(C).map(([k,[n]])=>{const x=V.filter(p=>p.c==k);return x.length?`<section><h2>${n}</h2>${k=='hotel'?`<ul>${x.map(li).join('')}</ul>`:SUB.map(([t,h])=>{const y=x.filter(p=>(p.k=='old'?'':p.k)==t);return y.length?`<h3 class="s ${t=='tod'?'k':''}"><span>${h}</span> ${y.length}</h3><ul>${y.map(li).join('')}</ul>`:''}).join('')}</section>`:''}).join('');
  $('none').hidden=!!V.length;
 }
 function card(){
@@ -198,7 +198,7 @@ $('list').addEventListener('click',x=>{const b=x.target.closest('[data-show]');i
  if(x.target.closest('a,button,input')||String(getSelection()))return;const l=x.target.closest('li.pin-row');if(l)sel(+l.id.slice(2),true)});
 document.addEventListener('click',x=>{const b=x.target.closest('[data-star]');if(b)star(P[+b.dataset.star]);if(x.target.closest('[data-signin]'))openLogin()});
 function upd(){V=P.filter(ok);if(st.sel>=0&&(!P[st.sel]||!ok(P[st.sel])))st.sel=-1;
- document.querySelectorAll('#cats [data-c]').forEach(b=>b.setAttribute('aria-pressed',st.c.includes(b.dataset.c)));
+ document.querySelectorAll('#cats [data-c]').forEach(b=>{b.setAttribute('aria-pressed',st.c.includes(b.dataset.c));b.hidden=loaded&&!P.some(p=>p.c==b.dataset.c)&&!st.c.includes(b.dataset.c)});
  document.querySelectorAll('#who [data-w]').forEach(b=>b.setAttribute('aria-pressed',st.w.includes(b.dataset.w)));
  document.querySelectorAll('#sorts [data-s]').forEach(b=>b.setAttribute('aria-pressed',st.sort==b.dataset.s));
  $('kid').setAttribute('aria-pressed',st.k);$('clr').hidden=!(st.c.length||st.w.length||st.k||st.q);
@@ -223,7 +223,8 @@ const SV={stars:{},mine:new Set(),me:''};
 const vot=p=>SV.stars[p.key]||[],nst=p=>vot(p).length;
 const starb=p=>{const on=SV.mine.has(p.key);return`<button class="star" data-star="${p.i}" aria-pressed="${on}" aria-label="${on?'Unstar':'Star'} ${e(p.n)}">${on?'★':'☆'}${nst(p)?` ${nst(p)}`:''}</button>`};
 const sv=p=>`<div class="sv">${starb(p)}${nst(p)?`<span class="vot">${e(vot(p).join(' '))}</span>`:''}</div>`;
-const lk=p=>p.link&&/^https?:\/\//i.test(p.link)?`<a href="${e(p.link)}" target="_blank" rel="noopener">Link</a>`:'';
+const isGm=u=>/^https:\/\/(maps\.app\.goo\.gl|(www\.)?google\.[a-z.]+\/maps)\//i.test(u||'');
+const lk=p=>p.link&&/^https?:\/\//i.test(p.link)?`<a href="${e(p.link)}" target="_blank" rel="noopener">${isGm(p.link)?'Google Maps':'Link'}</a>`:'';
 function toast(t){const o=$('toast');o.textContent=t;o.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>o.hidden=true,4000)}
 async function call(path,body){const r=await fetch(API+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Voter':AU.name,'X-Passcode':AU.pass},body:body?JSON.stringify(body):undefined});
  const j=await r.json().catch(()=>({}));if(!r.ok){const er=new Error(j.error||'Something went wrong. Try again.');er.status=r.status;throw er}return j}
