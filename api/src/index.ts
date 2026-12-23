@@ -1,7 +1,8 @@
-// Voting API for the Japan 2027 map: stars and places added by the group.
-// Every /api route checks a name from ALLOWED_NAMES and the shared TRIP_PASSCODE.
-// GET /stars is public and read-only: star initials only, so signed-out visitors see them.
-// Both live only in the function's environment, never in the page or the repo.
+// API for the Japan 2027 map: the places, post links and tips, stars, and places
+// added by the group. GET /places is public and read-only (the chat's places,
+// with star initials). Every /api route checks a name from ALLOWED_NAMES and the
+// shared TRIP_PASSCODE; both live only in the function's environment, never in
+// the page or the repo. Places added through the form are shown only after sign-in.
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { Pool } from "pg";
@@ -59,19 +60,59 @@ app.use(
 
 app.get("/healthz", (c) => c.text("ok"));
 
-async function starsByPlace() {
-  const r = await pool.query<{ place_key: string; voter: string }>(
-    "SELECT place_key, voter FROM stars ORDER BY created_at",
+type PlaceRow = {
+  id: string; name: string; category: string; region: string; area: string; kid: string;
+  note: string; maps_query: string; address: string; link: string; x: number | null;
+  y: number | null; pin_precision: string; post_ids: number[]; added_by: string | null;
+};
+
+// The shape the page uses (short keys, as in the old embedded data).
+const placeJson = (p: PlaceRow) => ({
+  id: Number(p.id),
+  n: p.name,
+  c: p.category,
+  r: p.region,
+  a: p.area,
+  k: p.kid,
+  t: p.note,
+  q: p.maps_query || [p.name, p.area].filter(Boolean).join(" "),
+  p: p.post_ids,
+  ...(p.link ? { link: p.link } : {}),
+  ...(p.address ? { addr: p.address } : {}),
+  ...(p.x != null && p.y != null ? { x: p.x, y: p.y, pr: p.pin_precision } : {}),
+  ...(p.added_by ? { add: NAMES.includes(p.added_by) ? initialsFor(p.added_by) : "" } : {}),
+});
+
+async function starRows() {
+  const r = await pool.query<{ place_id: string; voter: string }>(
+    "SELECT place_id, voter FROM place_stars ORDER BY created_at",
   );
   return r.rows.filter((x) => NAMES.includes(x.voter)); // skip names since removed
 }
-const grouped = (rows: { place_key: string; voter: string }[]) => {
+const grouped = (rows: { place_id: string; voter: string }[]) => {
   const out: Record<string, string[]> = {};
-  for (const r of rows) (out[r.place_key] ??= []).push(initialsFor(r.voter));
+  for (const r of rows) (out[r.place_id] ??= []).push(initialsFor(r.voter));
   return out;
 };
 
-app.get("/stars", async (c) => c.json({ stars: grouped(await starsByPlace()) }));
+// Everything a visitor sees without signing in.
+app.get("/places", async (c) => {
+  const [places, posts, extras, stars] = await Promise.all([
+    pool.query<PlaceRow>("SELECT * FROM places WHERE added_by IS NULL ORDER BY id"),
+    pool.query("SELECT id, url, shared_by FROM posts ORDER BY id"),
+    pool.query("SELECT kind, post_id, text FROM extras ORDER BY sort"),
+    starRows(),
+  ]);
+  const ex = (k: string) => extras.rows.filter((e) => e.kind === k).map((e) => [e.post_id, e.text]);
+  return c.json({
+    P: places.rows.map(placeJson),
+    post: posts.rows.map((p) => ({ id: p.id, u: p.url, w: p.shared_by })),
+    UN: ex("unlocated"),
+    TIPS: ex("tip"),
+    OTHER: ex("other"),
+    stars: grouped(stars),
+  });
+});
 
 app.use("/api/*", async (c, next) => {
   const ip = c.req.header("x-forwarded-for")?.split(",")[0].trim() || "?";
@@ -89,48 +130,31 @@ app.use("/api/*", async (c, next) => {
 });
 
 async function state(voter: string) {
-  const [stars, places] = await Promise.all([
-    starsByPlace(),
-    pool.query(
-      "SELECT id, name, category, city, link, note, added_by, address, x, y, pin_precision FROM added_places ORDER BY created_at",
-    ),
+  const [stars, added] = await Promise.all([
+    starRows(),
+    pool.query<PlaceRow>("SELECT * FROM places WHERE added_by IS NOT NULL ORDER BY created_at, id"),
   ]);
   return {
     me: initialsFor(voter),
     stars: grouped(stars),
-    mine: stars.filter((r) => r.voter === voter).map((r) => r.place_key),
-    places: places.rows.map((p) => ({
-      key: `u${p.id}`,
-      n: p.name,
-      c: p.category,
-      a: p.city,
-      link: p.link,
-      t: p.note,
-      by: NAMES.includes(p.added_by) ? initialsFor(p.added_by) : "",
-      addr: p.address,
-      ...(p.x != null && p.y != null ? { x: p.x, y: p.y, pr: p.pin_precision } : {}),
-    })),
+    mine: stars.filter((r) => r.voter === voter).map((r) => Number(r.place_id)),
+    added: added.rows.map(placeJson),
   };
 }
 
-// Login check and the shared data in one call.
+// Login check, plus stars and the added places.
 app.get("/api/state", async (c) => c.json(await state(c.get("voter"))));
 
 app.post("/api/star", async (c) => {
   const body = await c.req.json().catch(() => null);
-  const key = typeof body?.place === "string" ? body.place.trim() : "";
-  if (!key || key.length > 200) return c.json({ error: "Unknown place." }, 400);
-  if (/^u\d+$/.test(key)) {
-    const r = await pool.query("SELECT 1 FROM added_places WHERE id = $1", [key.slice(1)]);
-    if (!r.rowCount) return c.json({ error: "Unknown place." }, 400);
-  }
+  const id = Number(body?.place);
+  if (!Number.isSafeInteger(id) || id <= 0) return c.json({ error: "Unknown place." }, 400);
+  const r = await pool.query("SELECT 1 FROM places WHERE id = $1", [id]);
+  if (!r.rowCount) return c.json({ error: "Unknown place." }, 400);
   if (body.on) {
-    await pool.query(
-      "INSERT INTO stars (place_key, voter) VALUES ($1, $2) ON CONFLICT DO NOTHING",
-      [key, c.get("voter")],
-    );
+    await pool.query("INSERT INTO place_stars (place_id, voter) VALUES ($1, $2) ON CONFLICT DO NOTHING", [id, c.get("voter")]);
   } else {
-    await pool.query("DELETE FROM stars WHERE place_key = $1 AND voter = $2", [key, c.get("voter")]);
+    await pool.query("DELETE FROM place_stars WHERE place_id = $1 AND voter = $2", [id, c.get("voter")]);
   }
   return c.json(await state(c.get("voter")));
 });
@@ -155,13 +179,13 @@ app.post("/api/places", async (c) => {
     if (!ok) return c.json({ error: "The link should start with https://" }, 400);
   }
   const dup = await pool.query(
-    "SELECT 1 FROM added_places WHERE lower(name) = lower($1) AND lower(city) = lower($2)",
+    "SELECT 1 FROM places WHERE lower(name) = lower($1) AND (added_by IS NULL OR lower(area) = lower($2))",
     [name, city],
   );
   if (dup.rowCount) return c.json({ error: "That place is already on the list." }, 409);
   const pin = await locate(address);
   await pool.query(
-    `INSERT INTO added_places (name, category, city, link, note, added_by, address, x, y, pin_precision)
+    `INSERT INTO places (name, category, area, link, note, added_by, address, x, y, pin_precision)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
     [name, category, city, link, note, c.get("voter"), address, pin?.x ?? null, pin?.y ?? null, pin?.precision ?? ""],
   );
