@@ -1,5 +1,6 @@
 // Voting API for the Japan 2027 map: stars and places added by the group.
-// Every route checks a name from ALLOWED_NAMES and the shared TRIP_PASSCODE.
+// Every /api route checks a name from ALLOWED_NAMES and the shared TRIP_PASSCODE.
+// GET /stars is public and read-only: star initials only, so signed-out visitors see them.
 // Both live only in the function's environment, never in the page or the repo.
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -57,6 +58,20 @@ app.use(
 
 app.get("/healthz", (c) => c.text("ok"));
 
+async function starsByPlace() {
+  const r = await pool.query<{ place_key: string; voter: string }>(
+    "SELECT place_key, voter FROM stars ORDER BY created_at",
+  );
+  return r.rows.filter((x) => NAMES.includes(x.voter)); // skip names since removed
+}
+const grouped = (rows: { place_key: string; voter: string }[]) => {
+  const out: Record<string, string[]> = {};
+  for (const r of rows) (out[r.place_key] ??= []).push(initialsFor(r.voter));
+  return out;
+};
+
+app.get("/stars", async (c) => c.json({ stars: grouped(await starsByPlace()) }));
+
 app.use("/api/*", async (c, next) => {
   const ip = c.req.header("x-forwarded-for")?.split(",")[0].trim() || "?";
   if (tooMany(ip)) return c.json({ error: "Too many tries. Wait a few minutes." }, 429);
@@ -74,24 +89,15 @@ app.use("/api/*", async (c, next) => {
 
 async function state(voter: string) {
   const [stars, places] = await Promise.all([
-    pool.query<{ place_key: string; voter: string }>(
-      "SELECT place_key, voter FROM stars ORDER BY created_at",
-    ),
+    starsByPlace(),
     pool.query(
       "SELECT id, name, category, city, link, note, added_by FROM added_places ORDER BY created_at",
     ),
   ]);
-  const byPlace: Record<string, string[]> = {};
-  const mine: string[] = [];
-  for (const r of stars.rows) {
-    if (!NAMES.includes(r.voter)) continue; // a name since removed from the list
-    (byPlace[r.place_key] ??= []).push(initialsFor(r.voter));
-    if (r.voter === voter) mine.push(r.place_key);
-  }
   return {
     me: initialsFor(voter),
-    stars: byPlace,
-    mine,
+    stars: grouped(stars),
+    mine: stars.filter((r) => r.voter === voter).map((r) => r.place_key),
     places: places.rows.map((p) => ({
       key: `u${p.id}`,
       n: p.name,

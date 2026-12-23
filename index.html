@@ -126,7 +126,7 @@ const li=p=>`<li id="it${p.i}" class="pl ${p.i==st.sel?'on':''}"><div><b><i styl
 const SUB=[['tod','Good for toddlers'],['likely','Probably fine with a toddler'],['','Everything else']];
 function list(){
  if(st.sort=='stars'){const x=[...V].sort((a,b)=>nst(b)-nst(a)||a.n.localeCompare(b.n)),y=x.filter(p=>nst(p)),z=x.filter(p=>!nst(p));
-  $('list').innerHTML=`<section><h2>Most starred</h2>${y.length?`<ul>${y.map(li).join('')}</ul>`:`<p class="note" style="margin-top:6px">${AU?'No stars yet. Tap ☆ on a place to star it.':'Sign in to see and give stars.'}</p>`}</section>${z.length?`<section><h2>No stars yet</h2><ul>${z.map(li).join('')}</ul></section>`:''}`;
+  $('list').innerHTML=`<section><h2>Most starred</h2>${y.length?`<ul>${y.map(li).join('')}</ul>`:`<p class="note" style="margin-top:6px">${AU?'No stars yet. Tap ☆ on a place to star it.':'No stars yet. Sign in to star places.'}</p>`}</section>${z.length?`<section><h2>No stars yet</h2><ul>${z.map(li).join('')}</ul></section>`:''}`;
   $('none').hidden=!!V.length;return}
  $('list').innerHTML=Object.entries(C).map(([k,[n]])=>{const x=V.filter(p=>p.c==k);return x.length?`<section><h2>${n}</h2>${SUB.map(([t,h])=>{const y=x.filter(p=>(p.k=='old'?'':p.k)==t);return y.length?`<h3 class="s ${t=='tod'?'k':''}"><span>${h}</span> ${y.length}</h3><ul>${y.map(li).join('')}</ul>`:''}).join('')}</section>`:''}).join('');
  $('none').hidden=!!V.length;
@@ -216,9 +216,10 @@ function apply(s){SV.stars=s.stars||{};SV.mine=new Set(s.mine||[]);SV.me=s.me||'
  P=BASE.concat((s.places||[]).map((q,j)=>({i:BASE.length+j,key:q.key,n:q.n,c:q.c,a:q.a,t:q.t,link:q.link,add:q.by,k:'',p:[],by:[]})));upd()}
 function acct(){$('acct').innerHTML=AU?`Signed in as ${e(AU.name)} <button id="out">Sign out</button>`:`<button data-signin>Sign in to vote</button>`;
  $('addf').hidden=!AU;$('addout').hidden=!!AU}
-function signOut(){AU=null;localStorage.removeItem('j27auth');SV.stars={};SV.mine=new Set();P=BASE;if(st.sel>=BASE.length)st.sel=-1;acct();upd()}
+function signOut(){AU=null;localStorage.removeItem('j27auth');SV.mine=new Set();P=BASE;if(st.sel>=BASE.length)st.sel=-1;acct();upd();pub()}
 $('acct').addEventListener('click',x=>{if(x.target.id=='out')signOut()});
-async function refresh(){if(!AU)return;try{apply(await call('/api/state'))}catch(er){if(er.status==401){signOut();openLogin('That name and passcode no longer match. Sign in again.')}else toast('Stars didn’t load: '+er.message)}}
+async function pub(){try{const r=await fetch(API+'/stars');if(r.ok&&!AU){SV.stars=(await r.json()).stars||{};upd()}}catch(_){}}
+async function refresh(){if(!AU)return pub();try{apply(await call('/api/state'))}catch(er){if(er.status==401){signOut();openLogin('That name and passcode no longer match. Sign in again.')}else toast('Stars didn’t load: '+er.message)}}
 function openLogin(msg){$('lerr').hidden=!msg;$('lerr').textContent=msg||'';const d=$('login');if(!d.open)d.showModal();$('lname').focus()}
 $('lskip').onclick=()=>{localStorage.setItem('j27skip','1');$('login').close()};
 $('loginf').addEventListener('submit',async x=>{x.preventDefault();const name=$('lname').value.trim(),pass=$('lpass').value;$('lgo').disabled=true;$('lerr').hidden=true;
@@ -234,10 +235,10 @@ async function star(p){if(!AU){openLogin();return}if(!p)return;const on=!SV.mine
 $('addf').addEventListener('submit',async x=>{x.preventDefault();const f=x.target,b=Object.fromEntries(new FormData(f));$('adderr').hidden=true;f.querySelector('.go').disabled=true;
  try{apply(await call('/api/places',b));f.reset();toast(`Added ${b.name}. It’s in the list under ${C[b.category][0]}.`)}
  catch(er){$('adderr').textContent=er.message;$('adderr').hidden=false;if(er.status==401){signOut();openLogin('Sign in again to add places.')}}finally{f.querySelector('.go').disabled=false}});
-addEventListener('focus',()=>{if(AU&&Date.now()-(refresh.t||0)>30000){refresh.t=Date.now();refresh()}});
+addEventListener('focus',()=>{if(Date.now()-(refresh.t||0)>30000){refresh.t=Date.now();refresh()}});
 function start(d){if(d&&d.st){Object.assign(st,d.st);$('q').value=st.q||''}upd();if(d&&d.v)setTimeout(()=>{v=d.v;req()},0)}
 const h=window.claude?.hot;h?.snapshot?.(()=>({st,v}));h?.ready?h.ready(start):start(h?.data);
-acct();if(AU){refresh.t=Date.now();refresh()}else if(!localStorage.getItem('j27skip'))openLogin();
+acct();refresh.t=Date.now();refresh();if(!AU&&!localStorage.getItem('j27skip'))openLogin();
 (async()=>{try{const r=await fetch('map.json');if(!r.ok)throw 0;const rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;$('load').textContent=`Loading map… ${Math.round(n/1024)} KB`}
  const m=JSON.parse(new TextDecoder().decode(await new Blob(ch).arrayBuffer()));$('land').setAttribute('d',m.land);$('prefl').setAttribute('d',m.pref);$('munil').setAttribute('d',m.muni);$('load').hidden=true}
  catch(_){$('load').textContent='The map outline didn’t load. Pins still work.'}})();
