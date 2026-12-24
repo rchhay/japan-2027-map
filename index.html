@@ -18,6 +18,7 @@ h1,h2,h3,p{margin:0}a{color:var(--link)}button,input{font:inherit;color:inherit}
 <g id="g-rest"><path d="M-3.4-5.5V5.5M-5.2-5.5V-2A1.8 1.8 0 0 0-1.6-2V-5.5M3 5.5V-5.5C5-4.2 5.2-0.6 3 0.6" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
 <g id="g-act"><path d="M-6.2-3.6H6.2V-1.4A1.4 1.4 0 0 0 6.2 1.4V3.6H-6.2V1.4A1.4 1.4 0 0 0-6.2-1.4Z" fill="#fff"/><path d="M1.6-3.6V3.6" stroke="#2563a8" stroke-width="1.1" stroke-dasharray="1.2 1"/></g>
 <g id="g-shop"><path d="M-4.8-1.6H4.8L4.2 5.4H-4.2Z" fill="#fff"/><path d="M-2.2-1.6V-2.8A2.2 2.2 0 0 1 2.2-2.8V-1.6" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g id="g-sb"><circle r="5.8" fill="#241411" stroke="#fff" stroke-width="1.3"/><polygon points="0.00,-3.60 1.00,-1.08 3.71,-0.91 1.62,0.83 2.29,3.46 0.00,2.00 -2.29,3.46 -1.62,0.83 -3.71,-0.91 -1.00,-1.08" fill="#f5c542"/></g>
 </defs></svg>
 
 <style>
@@ -99,7 +100,7 @@ ul{list-style:none;margin:6px 0 0;padding:0}li{padding:12px 0;border-top:1px sol
 li b{font-size:17px;line-height:1.25;display:flex;gap:8px;align-items:center}li p{margin-top:3px}
 .note{color:var(--soft);font-size:15px;max-width:65ch}
 </style>
-<main><p class="note" style="margin-top:14px">Pins sit on the town block or neighborhood from the post or the place’s public address, so they’re close but not door-exact. “Good for toddlers” comes from the post, the chat or the venue’s visitor rules (checked Dec 22, 2026). “Probably fine” is Claude’s guess.</p>
+<main><p class="note" style="margin-top:14px">Pins sit on the town block or neighborhood from the post or the place’s public address, so they’re close but not door-exact. “Good for toddlers” comes from the post, the chat or the venue’s visitor rules (checked Dec 22, 2026). “Probably fine” is Claude’s guess. A yellow ring marks a toddler pick, and a small ★ on a pin means someone starred it.</p>
 <div id="list"></div><p id="none" class="note" hidden style="margin-top:20px">Nothing matches. Clear a filter to see more.</p>
 <section id="addsec"><h2>Add a place</h2><p class="note" style="margin-top:6px">With an address it gets a pin on the map; without one it joins the list as “Not on the map”. Write the note in your own words: no quotes from the chat and no children’s names.</p>
 <p id="addout" class="note" style="margin-top:10px">Sign in to add places. <button class="go2" type="button" data-signin style="margin-left:6px">Sign in</button></p>
@@ -122,6 +123,8 @@ li b{font-size:17px;line-height:1.25;display:flex;gap:8px;align-items:center}li 
 const D={P:[],post:[],UN:[],TIPS:[],OTHER:[],L:{"Shinjuku":[462.17,311.44,2],"Shibuya":[462.06,312.42,2],"Ueno":[463.85,310.7,2],"Akihabara":[463.79,311.21,2],"Toyosu":[464.43,312.6,2],"Asakusa":[464.38,310.71,2],"Umeda":[359.85,339.89,2],"Namba":[359.96,340.93,2],"Shinsaibashi":[360.01,340.8,2],"Tennoji":[360.33,341.46,2],"Horie":[359.77,340.77,2],"Yokohama":[460.28,318.22,1],"Lake Ashi":[446.21,326.46,1],"Kyoto":[366.54,331.58,0],"Nara":[368.11,340.63,1],"Sapporo":[495.05,91.98,0],"Nagoya":[393.94,326.74,0],"Kanazawa":[389.06,284.88,0],"Kitami":[548.92,67.74,1],"Tokyo":[463.67,312.05,0],"Ginza":[463.67,312.05,2],"Osaka":[359.96,340.93,0]}};
 const $=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const C={hotel:['Our hotels','#13807a'],cafe:['Cafés and pastries','#9a5a2e'],rest:['Restaurants','#d8412a'],act:['Activities','#2563a8'],shop:['Shopping','#7a3e9d']};
+function sbadge(r,n){return n?`<use href="#g-sb" transform="translate(${(r*.74).toFixed(1)} ${(-r*.74).toFixed(1)})" pointer-events="none"/>`:''}
+function nstars(p){return typeof SV=='object'?(SV.stars[p.key]||[]).length:0}
 const ico=(c,sz=18)=>`<svg class="ico" viewBox="-12 -12 24 24" width="${sz}" height="${sz}" aria-hidden="true"><circle r="11.5" fill="${C[c][1]}"/><use href="#g-${c}"/></svg>`;
 const K={tod:'Good for toddlers',likely:'Probably fine with a toddler',old:'Better for older kids'};
 let BASE=[],P=BASE,ADDED=[],cnt={},WHO=[];
@@ -165,9 +168,9 @@ function draw(){
  const pts=V.filter(p=>'x' in p).map(p=>({p,X:sx(p.x),Y:sy(p.y)})).filter(o=>o.X>-30&&o.Y>-30&&o.X<W+30&&o.Y<H+30);
  const used=new Set(),out=[];
  pts.sort((a,b)=>(b.p.i==st.sel)-(a.p.i==st.sel));
- for(const o of pts){if(used.has(o))continue;const g=pts.filter(q=>!used.has(q)&&Math.hypot(q.X-o.X,q.Y-o.Y)<22&&q.p.i!=st.sel&&o.p.i!=st.sel);if(g.length<2){used.add(o);out.push(`<g class="pin ${o.p.i==st.sel?'sel':''}" data-i="${o.p.i}" role="button" tabindex="0" aria-label="${e(o.p.n)}" transform="translate(${o.X.toFixed(1)} ${o.Y.toFixed(1)})">${o.p.k=='tod'?`<circle class="ring" r="${o.p.i==st.sel?15:13}"/>`:''}<circle class="dot" r="${o.p.i==st.sel?12:10}" fill="${C[o.p.c][1]}"/><use href="#g-${o.p.c}" transform="scale(${o.p.i==st.sel?1:.84})" pointer-events="none"/></g>`);continue}
+ for(const o of pts){if(used.has(o))continue;const g=pts.filter(q=>!used.has(q)&&Math.hypot(q.X-o.X,q.Y-o.Y)<22&&q.p.i!=st.sel&&o.p.i!=st.sel);if(g.length<2){used.add(o);out.push(`<g class="pin ${o.p.i==st.sel?'sel':''}" data-i="${o.p.i}" role="button" tabindex="0" aria-label="${e(o.p.n)}${nstars(o.p)?`, ${nstars(o.p)} star${nstars(o.p)>1?'s':''}`:''}" transform="translate(${o.X.toFixed(1)} ${o.Y.toFixed(1)})">${o.p.k=='tod'?`<circle class="ring" r="${o.p.i==st.sel?15:13}"/>`:''}<circle class="dot" r="${o.p.i==st.sel?12:10}" fill="${C[o.p.c][1]}"/><use href="#g-${o.p.c}" transform="scale(${o.p.i==st.sel?1:.84})" pointer-events="none"/>${sbadge(o.p.i==st.sel?12:10,nstars(o.p))}</g>`);continue}
   g.forEach(q=>used.add(q));const X=g.reduce((s,q)=>s+q.X,0)/g.length,Y=g.reduce((s,q)=>s+q.Y,0)/g.length;
-  out.push(`<g class="cl" data-g="${g.map(q=>q.p.i).join(',')}" role="button" tabindex="0" aria-label="${g.length} places, zoom in" transform="translate(${X.toFixed(1)} ${Y.toFixed(1)})"><circle r="${Math.min(22,11+g.length*.6)}"/><text>${g.length}</text></g>`)}
+  out.push(`<g class="cl" data-g="${g.map(q=>q.p.i).join(',')}" role="button" tabindex="0" aria-label="${g.length} places, zoom in" transform="translate(${X.toFixed(1)} ${Y.toFixed(1)})"><circle r="${Math.min(22,11+g.length*.6)}"/><text>${g.length}</text>${sbadge(Math.min(22,11+g.length*.6),g.some(q=>nstars(q.p)))}</g>`)}
  $('pins').innerHTML=out.join('');
 }
 let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
