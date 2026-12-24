@@ -11,6 +11,15 @@ h1,h2,h3,p{margin:0}a{color:var(--link)}button,input{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
+<!-- Category icons, used by map pins, type filters and the list -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="g-hotel"><path d="M0-6L6.2 0H4.5V5.5H1.4V2.2H-1.4V5.5H-4.5V0H-6.2Z" fill="#fff"/></g>
+<g id="g-cafe"><path d="M-5.2-2.2H3V1.4A3.6 3.6 0 0 1-0.6 5H-1.6A3.6 3.6 0 0 1-5.2 1.4Z" fill="#fff"/><path d="M3-0.9H4.1A1.8 1.8 0 0 1 4.1 2.7H2.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M-3.4-4.8V-3.6M-1.1-5.6V-3.6M1.2-4.8V-3.6" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g id="g-rest"><path d="M-3.4-5.5V5.5M-5.2-5.5V-2A1.8 1.8 0 0 0-1.6-2V-5.5M3 5.5V-5.5C5-4.2 5.2-0.6 3 0.6" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<g id="g-act"><polygon points="0.00,-5.40 1.47,-1.62 5.52,-1.39 2.38,1.17 3.41,5.09 0.00,2.90 -3.41,5.09 -2.38,1.17 -5.52,-1.39 -1.47,-1.62" fill="#fff"/></g>
+<g id="g-shop"><path d="M-4.8-1.6H4.8L4.2 5.4H-4.2Z" fill="#fff"/><path d="M-2.2-1.6V-2.8A2.2 2.2 0 0 1 2.2-2.8V-1.6" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+</defs></svg>
+
 <style>
 .top{background:var(--red);color:#fff;padding:18px max(16px,3vw) 16px}
 .top h1{font-size:clamp(30px,4vw,44px);line-height:1.05;font-weight:900}.top p{margin-top:6px;max-width:60ch}
@@ -21,7 +30,7 @@ h1,h2,h3,p{margin:0}a{color:var(--link)}button,input{font:inherit;color:inherit}
 @media(min-width:960px){.bar{position:sticky;top:0;z-index:5}}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lab{font-size:14px;color:var(--soft);margin-right:4px;flex:none;white-space:nowrap}
 .chip{min-height:40px;padding:0 12px;border:1.5px solid var(--line);border-radius:20px;background:transparent;cursor:pointer;font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:7px}
-.chip i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.chip .ico,li b .ico{flex:none;display:block}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #kid[aria-pressed=true]{background:var(--sun);color:#241411;border-color:var(--sun)}
 #q{flex:1 1 160px;min-height:40px;padding:0 14px;font-size:16px;border:1.5px solid var(--line);border-radius:20px;background:transparent}
@@ -87,7 +96,7 @@ li.pin-row{cursor:pointer}@media(hover:hover){li.pin-row:hover b{text-decoration
 <style>
 main{padding:4px max(16px,3vw) 32px}section{padding-top:26px}h2{font-size:28px;line-height:1.1;font-weight:900}h3.s{font-size:17px;margin-top:14px}h3.s.k span{background:var(--sun);color:#241411;padding:1px 8px;border-radius:4px}
 ul{list-style:none;margin:6px 0 0;padding:0}li{padding:12px 0;border-top:1px solid var(--line)}li.on{background:light-dark(#fff6d6,#3a2d10);margin:0 -10px;padding:12px 10px;border-radius:6px}
-li b{font-size:17px;line-height:1.25;display:flex;gap:8px;align-items:center}li b i{width:10px;height:10px;border-radius:50%;flex:none}li p{margin-top:3px}
+li b{font-size:17px;line-height:1.25;display:flex;gap:8px;align-items:center}li p{margin-top:3px}
 .note{color:var(--soft);font-size:15px;max-width:65ch}
 </style>
 <main><p class="note" style="margin-top:14px">Pins sit on the town block or neighborhood from the post or the place’s public address, so they’re close but not door-exact. “Good for toddlers” comes from the post, the chat or the venue’s visitor rules (checked Dec 22, 2026). “Probably fine” is Claude’s guess.</p>
@@ -113,12 +122,13 @@ li b{font-size:17px;line-height:1.25;display:flex;gap:8px;align-items:center}li 
 const D={P:[],post:[],UN:[],TIPS:[],OTHER:[],L:{"Shinjuku":[462.17,311.44,2],"Shibuya":[462.06,312.42,2],"Ueno":[463.85,310.7,2],"Akihabara":[463.79,311.21,2],"Toyosu":[464.43,312.6,2],"Asakusa":[464.38,310.71,2],"Umeda":[359.85,339.89,2],"Namba":[359.96,340.93,2],"Shinsaibashi":[360.01,340.8,2],"Tennoji":[360.33,341.46,2],"Horie":[359.77,340.77,2],"Yokohama":[460.28,318.22,1],"Lake Ashi":[446.21,326.46,1],"Kyoto":[366.54,331.58,0],"Nara":[368.11,340.63,1],"Sapporo":[495.05,91.98,0],"Nagoya":[393.94,326.74,0],"Kanazawa":[389.06,284.88,0],"Kitami":[548.92,67.74,1],"Tokyo":[463.67,312.05,0],"Ginza":[463.67,312.05,2],"Osaka":[359.96,340.93,0]}};
 const $=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const C={hotel:['Our hotels','#13807a'],cafe:['Cafés and pastries','#9a5a2e'],rest:['Restaurants','#d8412a'],act:['Activities','#2563a8'],shop:['Shopping','#7a3e9d']};
+const ico=(c,sz=18)=>`<svg class="ico" viewBox="-12 -12 24 24" width="${sz}" height="${sz}" aria-hidden="true"><circle r="11.5" fill="${C[c][1]}"/><use href="#g-${c}"/></svg>`;
 const K={tod:'Good for toddlers',likely:'Probably fine with a toddler',old:'Better for older kids'};
 let BASE=[],P=BASE,ADDED=[],cnt={},WHO=[];
 const rebuild=()=>{P=BASE.concat(ADDED.map((q,j)=>({...q,i:BASE.length+j,key:q.id,p:q.p||[],by:[]})))};
 const st={c:[],w:[],k:false,q:'',sel:-1,sort:'type'};
 const mp=$('map'),base=$('base'),ov=$('ov');let W=1,H=1,v={x:430,y:390,s:1},smin=.5,smax=1200;
-$('cats').insertAdjacentHTML('beforeend',Object.entries(C).map(([k,[n,c]])=>`<button class="chip" data-c="${k}" aria-pressed="false"><i style="background:${c}"></i>${n}</button>`).join(''));
+$('cats').insertAdjacentHTML('beforeend',Object.entries(C).map(([k,[n,c]])=>`<button class="chip" data-c="${k}" aria-pressed="false">${ico(k)}${n}</button>`).join(''));
 // Called once the places arrive from the API.
 function setData(d){D.post=[];(d.post||[]).forEach(q=>D.post[q.id]=q);D.UN=d.UN||[];D.TIPS=d.TIPS||[];D.OTHER=d.OTHER||[];
  BASE=(d.P||[]).map((p,i)=>({...p,i,key:p.id,by:[...new Set(p.p.map(j=>D.post[j]?.w).filter(Boolean))]}));
@@ -131,7 +141,7 @@ const ok=p=>{const s=st.q.toLowerCase();return(!st.c.length||st.c.includes(p.c))
 let V=P;
 const posts=ps=>ps.filter(j=>D.post[j]).map(j=>`<a href="${e(D.post[j].u)}" target="_blank" rel="noopener">${e(D.post[j].w)}’s post</a>`).join('');
 const gm=p=>isGm(p.link)?'':`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.q)}" target="_blank" rel="noopener">Google Maps</a>`;
-const li=p=>`<li id="it${p.i}" class="pl ${'x' in p?'pin-row':''} ${p.i==st.sel?'on':''}"><div><b><i style="background:${C[p.c][1]}"></i>${e(p.n)}</b><span class="meta">${e(p.a||'')}${p.add?` · added by ${e(p.add)}`:''}${p.k=='tod'?' · <span class="tag">Good for toddlers</span>':p.k=='old'?' · Better for older kids':''}</span>${p.t?`<p>${e(p.t)}</p>`:''}<div class="l">${'x' in p?`<button data-show="${p.i}">Show on map</button>`:'<span class="meta" style="padding:6px 0">Not on the map</span>'}${lk(p)}${gm(p)}${posts(p.p)}</div></div>${sv(p)}</li>`;
+const li=p=>`<li id="it${p.i}" class="pl ${'x' in p?'pin-row':''} ${p.i==st.sel?'on':''}"><div><b>${ico(p.c,20)}${e(p.n)}</b><span class="meta">${e(p.a||'')}${p.add?` · added by ${e(p.add)}`:''}${p.k=='tod'?' · <span class="tag">Good for toddlers</span>':p.k=='old'?' · Better for older kids':''}</span>${p.t?`<p>${e(p.t)}</p>`:''}<div class="l">${'x' in p?`<button data-show="${p.i}">Show on map</button>`:'<span class="meta" style="padding:6px 0">Not on the map</span>'}${lk(p)}${gm(p)}${posts(p.p)}</div></div>${sv(p)}</li>`;
 const SUB=[['tod','Good for toddlers'],['likely','Probably fine with a toddler'],['','Everything else']];
 function list(){
  if(!loaded){$('list').innerHTML=`<p class="note" style="margin-top:20px">${loadFailed?'The places didn’t load. Check your connection and reload the page.':'Loading places…'}</p>`;$('none').hidden=true;return}
@@ -155,7 +165,7 @@ function draw(){
  const pts=V.filter(p=>'x' in p).map(p=>({p,X:sx(p.x),Y:sy(p.y)})).filter(o=>o.X>-30&&o.Y>-30&&o.X<W+30&&o.Y<H+30);
  const used=new Set(),out=[];
  pts.sort((a,b)=>(b.p.i==st.sel)-(a.p.i==st.sel));
- for(const o of pts){if(used.has(o))continue;const g=pts.filter(q=>!used.has(q)&&Math.hypot(q.X-o.X,q.Y-o.Y)<20&&q.p.i!=st.sel&&o.p.i!=st.sel);if(g.length<2){used.add(o);out.push(`<g class="pin ${o.p.i==st.sel?'sel':''}" data-i="${o.p.i}" role="button" tabindex="0" aria-label="${e(o.p.n)}" transform="translate(${o.X.toFixed(1)} ${o.Y.toFixed(1)})">${o.p.k=='tod'?'<circle class="ring" r="11"/>':''}<circle class="dot" r="${o.p.i==st.sel?9:7}" fill="${C[o.p.c][1]}"/></g>`);continue}
+ for(const o of pts){if(used.has(o))continue;const g=pts.filter(q=>!used.has(q)&&Math.hypot(q.X-o.X,q.Y-o.Y)<22&&q.p.i!=st.sel&&o.p.i!=st.sel);if(g.length<2){used.add(o);out.push(`<g class="pin ${o.p.i==st.sel?'sel':''}" data-i="${o.p.i}" role="button" tabindex="0" aria-label="${e(o.p.n)}" transform="translate(${o.X.toFixed(1)} ${o.Y.toFixed(1)})">${o.p.k=='tod'?`<circle class="ring" r="${o.p.i==st.sel?15:13}"/>`:''}<circle class="dot" r="${o.p.i==st.sel?12:10}" fill="${C[o.p.c][1]}"/><use href="#g-${o.p.c}" transform="scale(${o.p.i==st.sel?1:.84})" pointer-events="none"/></g>`);continue}
   g.forEach(q=>used.add(q));const X=g.reduce((s,q)=>s+q.X,0)/g.length,Y=g.reduce((s,q)=>s+q.Y,0)/g.length;
   out.push(`<g class="cl" data-g="${g.map(q=>q.p.i).join(',')}" role="button" tabindex="0" aria-label="${g.length} places, zoom in" transform="translate(${X.toFixed(1)} ${Y.toFixed(1)})"><circle r="${Math.min(22,11+g.length*.6)}"/><text>${g.length}</text></g>`)}
  $('pins').innerHTML=out.join('');
